@@ -822,35 +822,38 @@ public async Task Handle(T command, CancellationToken cancellationToken)
 
 **Authentication**
 
-Authentication is implemented using JWT Token and Bearer scheme using IdentityServer. For now, only one authentication method is implemented: forms style authentication (username and password) via the OAuth2 [Resource Owner Password Grant Type](https://www.oauth.com/oauth2-servers/access-tokens/password-grant/). It requires implementation of the `IResourceOwnerPasswordValidator` interface:
+Authentication is implemented using JWT Token and Bearer scheme using [OpenIddict](https://documentation.openiddict.com/). For now, only one authentication method is implemented: forms style authentication (username and password) via the OAuth2 [Resource Owner Password Grant Type](https://www.oauth.com/oauth2-servers/access-tokens/password-grant/). OpenIddict runs without its own stores (degraded mode); a token request handler asks the UserAccess module to verify the credentials:
 
 ```csharp
-public class ResourceOwnerPasswordValidator : IResourceOwnerPasswordValidator
+internal sealed class PasswordGrantHandler : IOpenIddictServerHandler<HandleTokenRequestContext>
 {
     private readonly IUserAccessModule _userAccessModule;
 
-    public ResourceOwnerPasswordValidator(IUserAccessModule userAccessModule)
+    public PasswordGrantHandler(IUserAccessModule userAccessModule)
     {
         _userAccessModule = userAccessModule;
     }
 
-    public async Task ValidateAsync(ResourceOwnerPasswordValidationContext context)
+    public async ValueTask HandleAsync(HandleTokenRequestContext context)
     {
-        var authenticationResult = await _userAccessModule.ExecuteCommandAsync(new AuthenticateCommand(context.UserName, context.Password));
-        if (!authenticationResult.IsAuthenticated)
+        var result = await _userAccessModule.ExecuteCommandAsync(
+            new AuthenticateCommand(context.Request.Username, context.Request.Password));
+        if (!result.IsAuthenticated)
         {
-            context.Result = new GrantValidationResult(
-                TokenRequestErrors.InvalidGrant,
-                authenticationResult.AuthenticationError);
+            context.Reject(Errors.InvalidGrant, result.AuthenticationError);
             return;
         }
-        context.Result = new GrantValidationResult(
-            authenticationResult.User.Id.ToString(),
-            "forms",
-            authenticationResult.User.Claims);
+
+        var identity = new ClaimsIdentity(OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+        identity.SetClaim(Claims.Subject, result.User.Id.ToString());
+        identity.AddClaims(result.User.Claims);
+        // ...scopes, audience and claim destinations
+        context.SignIn(new ClaimsPrincipal(identity));
     }
 }
 ```
+
+The same application validates the access tokens it issues (`UseLocalServer`), so the API makes no HTTP call to an external identity provider. Signing keys are generated at startup: tokens do not survive a restart, and a production deployment should configure persistent keys.
 
 **Authorization**
 
@@ -2044,7 +2047,7 @@ List of technologies, frameworks and libraries used for implementation:
 - [MS SQL Server Express](https://www.microsoft.com/en-us/sql-server/sql-server-editions-express) (database)
 - [Entity Framework Core 8.0](https://docs.microsoft.com/en-us/ef/core/) (ORM Write Model implementation for DDD)
 - [Autofac](https://autofac.org/) (Inversion of Control Container)
-- [IdentityServer4](http://docs.identityserver.io) (Authentication and Authorization)
+- [OpenIddict](https://documentation.openiddict.com/) (Authentication)
 - [Serilog](https://serilog.net/) (structured logging)
 - [Hellang.Middleware.ProblemDetails](https://github.com/khellang/Middleware/tree/master/src/ProblemDetails) (API Problem Details support)
 - [Swashbuckle](https://github.com/domaindrivendev/Swashbuckle) (Swagger automated documentation)
@@ -2118,10 +2121,10 @@ The API also reads environment variables with the `Meetings_` prefix, for exampl
 
 ### Authenticate
 
-- Once it is running you'll need a token to make API calls. This is done via OAuth2 [Resource Owner Password Grant Type](https://www.oauth.com/oauth2-servers/access-tokens/password-grant/). By default IdentityServer is configured with the following:
+- Once it is running you'll need a token to make API calls. This is done via OAuth2 [Resource Owner Password Grant Type](https://www.oauth.com/oauth2-servers/access-tokens/password-grant/). The token endpoint (`POST /connect/token`) accepts the following:
 - `client_id = ro.client`
 - `client_secret = secret` **(this is literally the value - not a statement that this value is secret!)**
-- `scope = myMeetingsAPI openid profile`
+- `scope = all openid profile` (optional: a request without a scope gets all three)
 - `grant_type = password`
 
 Include the credentials of a test user created in the [SeedDatabase.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/SeedDatabase.sql) script - for example:

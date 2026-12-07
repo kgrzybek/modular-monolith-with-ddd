@@ -40,12 +40,6 @@
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
-  <!-- Accepted risk: IdentityServer4 4.1.2 is end-of-life and has no patched release. Remove when it is replaced. -->
-  <ItemGroup Label="NuGetAuditSuppressions">
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-55p7-v223-x366" />
-    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-ff4q-64jc-gx98" />
-  </ItemGroup>
-
   <PropertyGroup Label="ConfigFiles">
     <StyleCopFile Condition=" '$(StyleCopFile)' == '' ">$([MSBuild]::GetPathOfFileAbove('stylecop.json',
       $(MSBuildProjectDirectory)))</StyleCopFile>

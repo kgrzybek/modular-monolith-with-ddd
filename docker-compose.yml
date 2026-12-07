@@ -51,6 +51,8 @@ services:
     environment:
       # Startup reads environment variables with the "Meetings_" prefix; "__" maps to the ConnectionStrings section.
       Meetings_ConnectionStrings__MeetingsConnectionString: *connection-string
+      # The stack serves plain HTTP, so let the token endpoint (POST /connect/token) accept it.
+      Meetings_Identity__AllowInsecureHttp: "true"
     depends_on:
       migrator:
         condition: service_completed_successfully

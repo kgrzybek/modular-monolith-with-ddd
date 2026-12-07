@@ -34,6 +34,7 @@ namespace CompanyName.MyMeetings.API
         private static ILogger _logger;
         private static ILogger _loggerForApi;
         private readonly IConfiguration _configuration;
+        private readonly bool _requireHttps;
 
         public Startup(IWebHostEnvironment env)
         {
@@ -46,6 +47,9 @@ namespace CompanyName.MyMeetings.API
                 .AddEnvironmentVariables("Meetings_")
                 .Build();
 
+            // Local development and the Docker Compose stack serve plain HTTP.
+            _requireHttps = !env.IsDevelopment() && !_configuration.GetValue<bool>("Identity:AllowInsecureHttp");
+
             AuthorizationChecker.CheckAllEndpoints();
         }
 
@@ -55,7 +59,7 @@ namespace CompanyName.MyMeetings.API
 
             services.AddSwaggerDocumentation();
 
-            services.ConfigureIdentityService();
+            services.ConfigureIdentityService(_requireHttps);
 
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>();
@@ -71,7 +75,7 @@ namespace CompanyName.MyMeetings.API
                 options.AddPolicy(HasPermissionAttribute.HasPermissionPolicyName, policyBuilder =>
                 {
                     policyBuilder.Requirements.Add(new HasPermissionAuthorizationRequirement());
-                    policyBuilder.AddAuthenticationSchemes("Bearer");
+                    policyBuilder.AddAuthenticationSchemes(IdentityConfiguration.AuthenticationScheme);
                 });
             });
 
@@ -103,8 +107,6 @@ namespace CompanyName.MyMeetings.API
 
             app.UseSwaggerDocumentation();
 
-            app.AddIdentityService();
-
             if (env.IsDevelopment())
             {
                 app.UseProblemDetails();
@@ -119,7 +121,7 @@ namespace CompanyName.MyMeetings.API
 
             app.UseRouting();
 
-            // app.UseAuthentication();
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.UseEndpoints(endpoints =>
