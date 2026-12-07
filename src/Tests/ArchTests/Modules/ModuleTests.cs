@@ -132,11 +132,6 @@ namespace CompanyName.MyMeetings.ArchTests.Modules
                 .DoNotImplementInterface(typeof(INotificationHandler<>))
                 .And().DoNotHaveNameEndingWith("IntegrationEventHandler")
                 .And().DoNotHaveName("EventsBusStartup")
-
-                // Known exception: confirming a registration creates the user by calling the UserAccess module
-                // synchronously instead of through an integration event. Remove once that flow uses events.
-                .And().DoNotHaveName("UserAccessGateway")
-                .And().DoNotHaveName("UserAccessAutofacModule")
                 .Should()
                 .NotHaveDependencyOnAny(otherModules.ToArray())
                 .GetResult();

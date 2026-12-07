@@ -1,18 +1,23 @@
-﻿using CompanyName.MyMeetings.BuildingBlocks.Application.Data;
+using CompanyName.MyMeetings.BuildingBlocks.Application.Data;
+using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.EventBus;
 using CompanyName.MyMeetings.Modules.Registrations.Application.UserRegistrations.GetUserRegistration;
+using CompanyName.MyMeetings.Modules.Registrations.IntegrationEvents;
 using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Registrations.Application.UserRegistrations.ConfirmUserRegistration;
 
-public class UserRegistrationConfirmedNotificationHandler : INotificationHandler<UserRegistrationConfirmedNotification>
+/// <summary>
+/// Publishes the confirmed registration, so that the UserAccess module creates the user account.
+/// </summary>
+public class UserRegistrationConfirmedPublishEventHandler : INotificationHandler<UserRegistrationConfirmedNotification>
 {
-    private readonly IUserCreator _userCreator;
+    private readonly IEventsBus _eventsBus;
 
     private readonly ISqlConnectionFactory _sqlConnectionFactory;
 
-    public UserRegistrationConfirmedNotificationHandler(IUserCreator userCreator, ISqlConnectionFactory sqlConnectionFactory)
+    public UserRegistrationConfirmedPublishEventHandler(IEventsBus eventsBus, ISqlConnectionFactory sqlConnectionFactory)
     {
-        _userCreator = userCreator;
+        _eventsBus = eventsBus;
         _sqlConnectionFactory = sqlConnectionFactory;
     }
 
@@ -24,12 +29,14 @@ public class UserRegistrationConfirmedNotificationHandler : INotificationHandler
             connection,
             notification.DomainEvent.UserRegistrationId.Value);
 
-        await _userCreator.Create(
+        await _eventsBus.Publish(new UserRegistrationConfirmedIntegrationEvent(
+            notification.Id,
+            notification.DomainEvent.OccurredOn,
             registration.Id,
             registration.Login,
             registration.Password,
             registration.Email,
             registration.FirstName,
-            registration.LastName);
+            registration.LastName));
     }
 }

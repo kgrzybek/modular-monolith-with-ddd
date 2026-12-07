@@ -13,6 +13,7 @@ namespace CompanyNames.MyMeetings.Modules.UserAccess.IntegrationTests.Users
         {
             var userId = Guid.NewGuid();
             await UserAccessModule.ExecuteCommandAsync(new CreateUserCommand(
+                Guid.NewGuid(),
                 userId,
                 UserSampleData.Login,
                 UserSampleData.Email,

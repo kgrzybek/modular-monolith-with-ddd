@@ -1,16 +1,24 @@
-﻿using CompanyName.MyMeetings.Modules.UserAccess.Application.Contracts;
+﻿using CompanyName.MyMeetings.Modules.UserAccess.Application.Configuration.Commands;
+using Newtonsoft.Json;
 
 namespace CompanyName.MyMeetings.Modules.UserAccess.Application.Users.CreateUser;
 
-public class CreateUserCommand : CommandBase
+/// <summary>
+/// Creates the user account for a confirmed registration. Scheduled as an internal command when
+/// <c>UserRegistrationConfirmedIntegrationEvent</c> arrives from the Registrations module.
+/// </summary>
+public class CreateUserCommand : InternalCommandBase
 {
+    [JsonConstructor]
     public CreateUserCommand(
+        Guid id,
         Guid userId,
         string login,
         string email,
         string firstName,
         string lastName,
         string password)
+        : base(id)
     {
         UserId = userId;
         Login = login;
