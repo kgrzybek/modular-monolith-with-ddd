@@ -22,7 +22,7 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.D
 
         protected override void Load(ContainerBuilder builder)
         {
-            builder.RegisterType<SqlConnectionFactory>()
+            builder.RegisterType<PaymentsSqlConnectionFactory>()
                 .As<ISqlConnectionFactory>()
                 .WithParameter("connectionString", _databaseConnectionString)
                 .InstancePerLifetimeScope();

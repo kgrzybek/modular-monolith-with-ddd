@@ -45,7 +45,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Transitive pins (security)">
-    <!-- SqlStreamStore.MsSql still depends on System.Data.SqlClient (>= 4.4.3); keep it on the patched 4.8.6. -->
+    <!-- Used by Payments alongside SqlStreamStore.MsSql 1.1.x, which depends on it (see PaymentsSqlConnectionFactory).
+         Kept on the patched 4.8.6. -->
     <PackageVersion Include="System.Data.SqlClient" Version="4.8.6" />
     <!-- Microsoft.Data.SqlClient 6.1.7 brings 9.0.11 (vulnerable); EF Core 10 already resolves 10.0.13 elsewhere. -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
