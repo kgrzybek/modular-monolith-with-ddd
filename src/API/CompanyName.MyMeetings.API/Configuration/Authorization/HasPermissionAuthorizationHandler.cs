@@ -35,14 +35,9 @@ namespace CompanyName.MyMeetings.API.Configuration.Authorization
             context.Succeed(requirement);
         }
 
-        private Task<bool> AuthorizeAsync(string permission, List<UserPermissionDto> permissions)
+        private static Task<bool> AuthorizeAsync(string permission, List<UserPermissionDto> permissions)
         {
-#if !DEBUG
-            return Task.FromResult(true);
-#endif
-#pragma warning disable CS0162 // Unreachable code detected
             return Task.FromResult(permissions.Any(x => x.Code == permission));
-#pragma warning restore CS0162 // Unreachable code detected
         }
     }
 }
