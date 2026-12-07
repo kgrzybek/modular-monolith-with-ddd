@@ -27,9 +27,6 @@ namespace CompanyName.MyMeetings.ArchTests.Api
         private static readonly Type HasPermissionAttributeType =
             ApiAssembly.GetType("CompanyName.MyMeetings.API.Configuration.Authorization.HasPermissionAttribute", throwOnError: true);
 
-        private static readonly Type HasPermissionHandlerType =
-            ApiAssembly.GetType("CompanyName.MyMeetings.API.Configuration.Authorization.HasPermissionAuthorizationHandler", throwOnError: true);
-
         [Test]
         public async Task User_WithoutTheRequiredPermission_IsDenied()
         {
@@ -44,6 +41,22 @@ namespace CompanyName.MyMeetings.ArchTests.Api
             var result = await Authorize(requiredPermission: "CreateNewMeeting", grantedPermissions: ["GetMeetingDetails", "CreateNewMeeting"]);
 
             Assert.That(result.Succeeded, Is.True);
+        }
+
+        [Test]
+        public async Task AnonymousUser_IsDenied_WithoutLookingUpPermissions()
+        {
+            // Used to throw "User context is not available" from the handler, which the API returned as 500 instead of 401.
+            var userAccessModule = Substitute.For<IUserAccessModule>();
+
+            var result = await Authorize(
+                requiredPermission: "CreateNewMeeting",
+                grantedPermissions: ["CreateNewMeeting"],
+                authenticated: false,
+                userAccessModule: userAccessModule);
+
+            Assert.That(result.Succeeded, Is.False);
+            await userAccessModule.DidNotReceiveWithAnyArgs().ExecuteQueryAsync(Arg.Any<GetUserPermissionsQuery>());
         }
 
         [Test]
@@ -66,14 +79,15 @@ namespace CompanyName.MyMeetings.ArchTests.Api
             Assert.That(required.Except(granted), Is.Empty, "Permissions required by API endpoints but granted to no role in SeedDatabase.sql");
         }
 
-        private static async Task<AuthorizationResult> Authorize(string requiredPermission, string[] grantedPermissions)
+        private static async Task<AuthorizationResult> Authorize(
+            string requiredPermission, string[] grantedPermissions, bool authenticated = true, IUserAccessModule userAccessModule = null)
         {
             var userId = Guid.NewGuid();
 
             var executionContext = Substitute.For<IExecutionContextAccessor>();
             executionContext.UserId.Returns(userId);
 
-            var userAccessModule = Substitute.For<IUserAccessModule>();
+            userAccessModule ??= Substitute.For<IUserAccessModule>();
             userAccessModule
                 .ExecuteQueryAsync(Arg.Is<GetUserPermissionsQuery>(query => query.UserId == userId))
                 .Returns(grantedPermissions.Select(code => new UserPermissionDto { Code = code }).ToList());
@@ -82,10 +96,7 @@ namespace CompanyName.MyMeetings.ArchTests.Api
             services.AddLogging();
             services.AddSingleton(executionContext);
             services.AddSingleton(userAccessModule);
-            services.AddAuthorization(options => options.AddPolicy(
-                PolicyName,
-                policy => policy.Requirements.Add(new HasPermissionAuthorizationRequirement())));
-            services.AddScoped(typeof(IAuthorizationHandler), HasPermissionHandlerType);
+            services.AddPermissionAuthorization();
 
             await using var provider = services.BuildServiceProvider();
             using var scope = provider.CreateScope();
@@ -99,7 +110,9 @@ namespace CompanyName.MyMeetings.ArchTests.Api
                 new EndpointMetadataCollection(attribute),
                 displayName: "test"));
 
-            var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", userId.ToString())], "test"));
+            var user = authenticated
+                ? new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", userId.ToString())], "test"))
+                : new ClaimsPrincipal(new ClaimsIdentity());
 
             return await scope.ServiceProvider
                 .GetRequiredService<IAuthorizationService>()

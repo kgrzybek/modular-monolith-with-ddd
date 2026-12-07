@@ -24,6 +24,12 @@ namespace CompanyName.MyMeetings.API.Configuration.Authorization
             HasPermissionAuthorizationRequirement requirement,
             HasPermissionAttribute attribute)
         {
+            // Anonymous callers fail the policy's authenticated-user requirement (401); there is no user to look up.
+            if (context.User.Identity?.IsAuthenticated != true)
+            {
+                return;
+            }
+
             var permissions = await _userAccessModule.ExecuteQueryAsync(new GetUserPermissionsQuery(_executionContextAccessor.UserId));
 
             if (!await AuthorizeAsync(attribute.Name, permissions))

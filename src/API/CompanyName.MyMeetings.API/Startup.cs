@@ -70,16 +70,7 @@ namespace CompanyName.MyMeetings.API
                 x.Map<BusinessRuleValidationException>(ex => new BusinessRuleValidationExceptionProblemDetails(ex));
             });
 
-            services.AddAuthorization(options =>
-            {
-                options.AddPolicy(HasPermissionAttribute.HasPermissionPolicyName, policyBuilder =>
-                {
-                    policyBuilder.Requirements.Add(new HasPermissionAuthorizationRequirement());
-                    policyBuilder.AddAuthenticationSchemes(IdentityConfiguration.AuthenticationScheme);
-                });
-            });
-
-            services.AddScoped<IAuthorizationHandler, HasPermissionAuthorizationHandler>();
+            services.AddPermissionAuthorization();
 
             services.AddHealthChecks()
                 .AddCheck("database", new SqlServerHealthCheck(_configuration.GetConnectionString(MeetingsConnectionString)));
@@ -107,11 +98,11 @@ namespace CompanyName.MyMeetings.API
 
             app.UseSwaggerDocumentation();
 
-            if (env.IsDevelopment())
-            {
-                app.UseProblemDetails();
-            }
-            else
+            // Maps InvalidCommandException to 400 and BusinessRuleValidationException to 409 in every environment.
+            // Exception details (stack traces) are only included in Development.
+            app.UseProblemDetails();
+
+            if (!env.IsDevelopment())
             {
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
