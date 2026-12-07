@@ -16,9 +16,25 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          # SDK 10 (pinned in global.json) builds the solution; the 8.0 runtime runs the net8.0 tests.
+          dotnet-version: |
+            8.0.x
+            10.0.x
       - name: Run build
         run: ./build.sh BuildAndUnitTests --configuration Release
+      - name: Scan for vulnerable packages
+        # Report-only until the transitive advisories are resolved by the dependency upgrade.
+        # Afterwards, remove continue-on-error so that vulnerable packages fail the pipeline.
+        continue-on-error: true
+        # Scans each .csproj: the legacy SSDT .sqlproj in the solution can't be evaluated by the dotnet CLI.
+        run: |
+          set -o pipefail
+          find src -name '*.csproj' -print0 | sort -z | xargs -0 -I{} dotnet list {} package --vulnerable --include-transitive \
+            | grep -v 'warning NU19' | tee vulnerable-packages.txt
+          if grep -q -E '^\s+>.*\b(High|Critical)\b' vulnerable-packages.txt; then
+            echo "::warning::High or Critical severity vulnerable packages found (see log)."
+            exit 1
+          fi
 
   integration:
     name: Build and run Integration Tests
@@ -30,6 +46,9 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          # SDK 10 (pinned in global.json) builds the solution; the 8.0 runtime runs the net8.0 tests.
+          dotnet-version: |
+            8.0.x
+            10.0.x
       - name: Run build
         run: ./build.sh RunAllIntegrationTests

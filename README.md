@@ -2073,9 +2073,16 @@ List of technologies, frameworks and libraries used for implementation:
 
 ## 5. How to Run
 
-### Install .NET 8.0 SDK
+### Install .NET SDK
 
-- [Download](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) and install .NET 8.0 SDK
+- [Download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and install the .NET 10.0 SDK, which `global.json` pins (any 10.0.x feature band works).
+- The projects still target `net8.0`, so also install the [.NET 8.0 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). The NUKE build (`build.sh` / `build.cmd`) requires it. Without it, you can still run the tests directly on a newer runtime:
+
+  ```bash
+  DOTNET_ROLL_FORWARD=Major dotnet test src/CompanyName.MyMeetings.sln
+  ```
+
+- NuGet vulnerability advisories (NU1901–NU1904) are reported as build warnings and do not fail the build. To list them, run `dotnet list src/CompanyName.MyMeetings.sln package --vulnerable --include-transitive`.
 
 ### Create database
 

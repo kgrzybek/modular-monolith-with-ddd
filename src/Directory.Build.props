@@ -25,6 +25,25 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <PropertyGroup Label="NuGetAudit">
+    <NuGetAudit>true</NuGetAudit>
+    <!-- Audit transitive packages too, so issues surface now rather than at the net10.0 cut-over. -->
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!--
+      Advisories are reported as warnings but must not fail compilation: with TreatWarningsAsErrors
+      a newly published advisory would otherwise break unchanged commits. CI enforces them in a
+      dedicated vulnerability scan step (see .github/workflows/buildPipeline.yml).
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!-- Accepted risk: IdentityServer4 4.1.2 is end-of-life and has no patched release. Remove when it is replaced. -->
+  <ItemGroup Label="NuGetAuditSuppressions">
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-55p7-v223-x366" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-ff4q-64jc-gx98" />
+  </ItemGroup>
+
   <PropertyGroup Label="ConfigFiles">
     <StyleCopFile Condition=" '$(StyleCopFile)' == '' ">$([MSBuild]::GetPathOfFileAbove('stylecop.json',
       $(MSBuildProjectDirectory)))</StyleCopFile>
