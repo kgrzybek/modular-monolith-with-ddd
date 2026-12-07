@@ -2,6 +2,7 @@
 using System.Linq;
 using Nuke.Common;
 using Nuke.Common.IO;
+using Nuke.Common.Tooling;
 using Nuke.Common.Tools.Docker;
 using Nuke.Common.Tools.DotNet;
 using Utils;
@@ -16,23 +17,13 @@ public partial class Build
 
     static AbsolutePath OutputDbUbMigratorBuildDirectory => OutputDirectory / "dbUpMigrator";
 
-    static AbsolutePath InputFilesDirectory => WorkingDirectory / "input-files";
-
     static AbsolutePath DatabaseDirectory =>
         RootDirectory / "src" / "Database" / "CompanyName.MyMeetings.Database" / "Scripts";
 
-    const string CreateDatabaseScriptName = "CreateDatabase_Linux.sql";
+    const string SqlServerContainerName = "sql-server-db";
 
-    const string InputFilesDirectoryName = "input-files";
-
-    Target PrepareInputFiles => _ => _
-        .DependsOn(Clean)
-        .Executes(() =>
-        {
-            string createDatabaseFile = DatabaseDirectory / CreateDatabaseScriptName;
-            string createDatabaseFileTarget = InputFilesDirectory / CreateDatabaseScriptName;
-            CopyFile(createDatabaseFile, createDatabaseFileTarget, FileExistsPolicy.Overwrite);
-        });
+    // Keep in sync with docker-compose.yml.
+    const string SqlServerImage = "mcr.microsoft.com/mssql/server:2022-latest";
 
     const string SqlServerPassword = "123qwe!@#QWE";
 
@@ -40,39 +31,50 @@ public partial class Build
 
     const string SqlServerPort = "1401";
 
+    [Parameter("Keep the SQL Server container running after the integration tests - Default is 'false'")]
+    readonly bool KeepSqlServer;
+
+    Target RemoveSqlServerContainer => _ => _
+        .Executes(() =>
+        {
+            // Removes a container left behind by an earlier, interrupted run. Fails silently if there is none.
+            DockerTasks.DockerRm(s => s
+                .AddContainers(SqlServerContainerName)
+                .EnableForce()
+                .SetProcessExitHandler(_ => { }));
+        });
+
     Target PrepareSqlServer => _ => _
-        .DependsOn(PrepareInputFiles)
+        .DependsOn(RemoveSqlServerContainer)
         .Executes(() =>
         {
             DockerTasks.DockerRun(s => s
                 .EnableRm()
-                .SetName("sql-server-db")
-                .SetImage("mcr.microsoft.com/mssql/server")
+                .SetName(SqlServerContainerName)
+                .SetImage(SqlServerImage)
                 .SetEnv(
-                    $"SA_PASSWORD={SqlServerPassword}",
+                    $"MSSQL_SA_PASSWORD={SqlServerPassword}",
                     "ACCEPT_EULA=Y",
                     "MSSQL_PID=Express")
                 .SetPublish($"{SqlServerPort}:1433")
-                .SetMount($"type=bind,source=\"{InputFilesDirectory}\",target=/{InputFilesDirectoryName},readonly")
                 .EnableDetach());
 
             SqlReadinessChecker.WaitForSqlSever(
                 $"Server=127.0.0.1,{SqlServerPort};Database=master;User={SqlServerUser};Password={SqlServerPassword};Encrypt=False;");
         });
 
-    Target CreateDatabase => _ => _
-        .DependsOn(PrepareSqlServer)
+    Target StopSqlServer => _ => _
+        .AssuredAfterFailure()
+        .OnlyWhenStatic(() => !KeepSqlServer)
         .Executes(() =>
         {
-            DockerTasks.DockerExec(s => s
-                .EnableInteractive()
-                .SetContainer("sql-server-db")
-                .SetCommand("/bin/sh")
-                .SetArgs("-c", $"./opt/mssql-tools/bin/sqlcmd -d master -i ./{InputFilesDirectoryName}/{CreateDatabaseScriptName} -U {SqlServerUser} -P {SqlServerPassword}"));
+            DockerTasks.DockerStop(s => s
+                .AddContainers(SqlServerContainerName)
+                .SetProcessExitHandler(_ => { }));
         });
 
     Target CompileDbUpMigratorForIntegrationTests => _ => _
-        .DependsOn(CreateDatabase)
+        .DependsOn(Clean, PrepareSqlServer)
         .Executes(() =>
         {
             var dbUpMigratorProject = Solution.GetAllProjects("DatabaseMigrator").First();
@@ -92,6 +94,9 @@ public partial class Build
         .Executes(() =>
         {
             AbsolutePath migrationsPath = DatabaseDirectory / "Migrations";
+
+            // The migrator creates the MyMeetings database and the "app" schema before running the migrations.
+            Environment.SetEnvironmentVariable("MIGRATOR_CREATE_DATABASE", "true");
 
             DotNet($"{DbUpMigratorPath} {MyMeetingsDatabaseConnectionString} {migrationsPath}");
         });
@@ -240,6 +245,7 @@ public partial class Build
             RunPaymentsModuleIntegrationTests,
             RunUserAccessModuleIntegrationTests,
             RunSystemIntegrationTests)
+        .Triggers(StopSqlServer)
         .Executes(() =>
         {
 

@@ -1,36 +1,21 @@
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
-WORKDIR /app
-
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+# Build context: ./src
+# The build stage uses the SDK pinned in global.json (10.0); the project itself still targets net8.0.
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY ["./Database/DatabaseMigrator/DatabaseMigrator.csproj", "DatabaseMigrator.csproj"]
-COPY ["Directory.Packages.props", "Directory.Packages.props"]
-COPY ["Directory.Build.targets", "Directory.Build.targets"]
-COPY ["Directory.Build.props", "Directory.Build.props"]
-COPY ["stylecop.json", "stylecop.json"]
-COPY [".editorconfig", ".editorconfig"]
+# Keep the repository layout so Directory.Build.* conventions and global.json apply as they do locally.
+COPY ["global.json", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "stylecop.json", ".editorconfig", "./"]
+COPY ["Database/DatabaseMigrator/DatabaseMigrator.csproj", "Database/DatabaseMigrator/"]
+RUN dotnet restore "Database/DatabaseMigrator/DatabaseMigrator.csproj"
 
-RUN dotnet restore "DatabaseMigrator.csproj"
+COPY ["Database/DatabaseMigrator/", "Database/DatabaseMigrator/"]
+RUN dotnet publish "Database/DatabaseMigrator/DatabaseMigrator.csproj" -c Release -o /app/publish --no-restore
 
-COPY ./Database/ .
-
-WORKDIR "/src"
-RUN dotnet build "DatabaseMigrator.csproj" -c Release -o /app/build
-
-FROM build AS publish
-RUN dotnet publish "DatabaseMigrator.csproj" -c Release -o /app/publish
-
-FROM base AS final
+# aspnet (not runtime) because the migrator references Serilog.AspNetCore.
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
+COPY ["Database/CompanyName.MyMeetings.Database/Scripts/Migrations", "/migrations/"]
 
-ADD ./Database/entrypoint_DatabaseMigrator.sh /
-ADD ./Database/CompanyName.MyMeetings.Database/Scripts/Migrations /migrations/
-
-# Copy wait-for-it.sh into our image
-COPY ./Database/wait-for-it.sh wait-for-it.sh
-# Make it executable, in Linux
-RUN chmod +x wait-for-it.sh
-
-#ENTRYPOINT ["/bin/bash", "/entrypoint_DatabaseMigrator.sh"]
+ENV MIGRATOR_SCRIPTS_PATH=/migrations
+ENTRYPOINT ["dotnet", "DatabaseMigrator.dll"]

@@ -2088,6 +2088,7 @@ List of technologies, frameworks and libraries used for implementation:
 
 - Download and install MS SQL Server Express or other
 - Create an empty database using [CreateDatabase_Windows.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/CreateDatabase_Windows.sql) or [CreateDatabase_Linux.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/CreateDatabase_Linux.sql). Script adds **app** schema which is needed for migrations journal table. Change database file path if needed.
+  - Alternatively, let the migrator create the database: set the environment variable `MIGRATOR_CREATE_DATABASE=true` before running the migrations. The login needs permission to create databases. The migrator always creates the **app** schema if it is missing.
 - Run database migrations using **MigrateDatabase** NUKE target by executing the build.sh script present in the root folder:
 
 ```shell
@@ -2103,15 +2104,19 @@ List of technologies, frameworks and libraries used for implementation:
 
 ### Configure connection string
 
-Set a database connection string called `MeetingsConnectionString` in the root of the API project's appsettings.json or use [Secrets](https://blogs.msdn.microsoft.com/mihansen/2017/09/10/managing-secrets-in-net-core-2-0-apps/)
+Set a database connection string called `MeetingsConnectionString` in the `ConnectionStrings` section of the API project's appsettings.json or use [Secrets](https://blogs.msdn.microsoft.com/mihansen/2017/09/10/managing-secrets-in-net-core-2-0-apps/)
 
 Example config setting in appsettings.json for a database called `MyMeetings`:
 
 ```json
 {
- "MeetingsConnectionString": "Server=(localdb)\\mssqllocaldb;Database=MyMeetings;Trusted_Connection=True;"
+  "ConnectionStrings": {
+    "MeetingsConnectionString": "Server=(localdb)\\mssqllocaldb;Database=MyMeetings;Trusted_Connection=True;"
+  }
 }
 ```
+
+The API also reads environment variables with the `Meetings_` prefix, for example `Meetings_ConnectionStrings__MeetingsConnectionString`.
 
 ### Configure startup in IDE
 
@@ -2152,14 +2157,23 @@ If you use a tool such as Postman to test your API, the token can be fetched and
 You can run whole application using [docker compose](https://docs.docker.com/compose/) from root folder:
 
 ```shell
-docker-compose up
+docker compose up --build --wait
+```
+
+or with the equivalent NUKE targets:
+
+```shell
+.\build DevUp     # start everything and wait until it is ready
+.\build DevDown   # stop and remove the containers
 ```
 
 It will create following services: <br/>
 
-- MS SQL Server Database
-- Database Migrator
-- Application
+- MS SQL Server Database (`localhost,1445`). The other services wait for its health check.
+- Database Migrator, which creates the `MyMeetings` database, applies the migrations and exits.
+- Application (`http://localhost:5000`), started only after the migrations succeed. `GET /health` reports whether the API can reach the database.
+
+The demo SA password can be overridden with the `MSSQL_SA_PASSWORD` environment variable or a `.env` file next to `docker-compose.yml`. The database is not persisted: `docker compose down` removes it. Run [SeedDatabase.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/SeedDatabase.sql) against it to create test users.
 
 ### Run Integration Tests in Docker
 
@@ -2168,6 +2182,8 @@ You can run all Integration Tests in Docker (exactly the same process is execute
 ```shell
 .\build RunAllIntegrationTests
 ```
+
+The SQL Server container is removed after the run, even if a test fails. Add `--keep-sql-server` to keep it running for debugging.
 
 ## 6. Contribution
 

@@ -47,6 +47,10 @@
             "VSCode"
           ]
         },
+        "KeepSqlServer": {
+          "type": "boolean",
+          "description": "Keep the SQL Server container running after the integration tests - Default is 'false'"
+        },
         "NoLogo": {
           "type": "boolean",
           "description": "Disables displaying the NUKE logo"
@@ -87,11 +91,12 @@
               "Compile",
               "CompileDbUpMigrator",
               "CompileDbUpMigratorForIntegrationTests",
-              "CreateDatabase",
+              "DevDown",
+              "DevUp",
               "MigrateDatabase",
-              "PrepareInputFiles",
               "PrepareSqlServer",
               "PrepareSUT",
+              "RemoveSqlServerContainer",
               "Restore",
               "RunAdministrationModuleIntegrationTests",
               "RunAllIntegrationTests",
@@ -100,6 +105,7 @@
               "RunPaymentsModuleIntegrationTests",
               "RunSystemIntegrationTests",
               "RunUserAccessModuleIntegrationTests",
+              "StopSqlServer",
               "UnitTests"
             ]
           }
@@ -129,11 +135,12 @@
               "Compile",
               "CompileDbUpMigrator",
               "CompileDbUpMigratorForIntegrationTests",
-              "CreateDatabase",
+              "DevDown",
+              "DevUp",
               "MigrateDatabase",
-              "PrepareInputFiles",
               "PrepareSqlServer",
               "PrepareSUT",
+              "RemoveSqlServerContainer",
               "Restore",
               "RunAdministrationModuleIntegrationTests",
               "RunAllIntegrationTests",
@@ -142,6 +149,7 @@
               "RunPaymentsModuleIntegrationTests",
               "RunSystemIntegrationTests",
               "RunUserAccessModuleIntegrationTests",
+              "StopSqlServer",
               "UnitTests"
             ]
           }

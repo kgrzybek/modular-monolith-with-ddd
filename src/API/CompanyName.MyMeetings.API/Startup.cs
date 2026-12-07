@@ -3,6 +3,7 @@ using Autofac.Extensions.DependencyInjection;
 using CompanyName.MyMeetings.API.Configuration.Authorization;
 using CompanyName.MyMeetings.API.Configuration.ExecutionContext;
 using CompanyName.MyMeetings.API.Configuration.Extensions;
+using CompanyName.MyMeetings.API.Configuration.HealthChecks;
 using CompanyName.MyMeetings.API.Configuration.Validation;
 using CompanyName.MyMeetings.API.Modules.Administration;
 using CompanyName.MyMeetings.API.Modules.Meetings;
@@ -45,8 +46,6 @@ namespace CompanyName.MyMeetings.API
                 .AddEnvironmentVariables("Meetings_")
                 .Build();
 
-            _loggerForApi.Information("Connection string:" + _configuration.GetConnectionString(MeetingsConnectionString));
-
             AuthorizationChecker.CheckAllEndpoints();
         }
 
@@ -77,6 +76,9 @@ namespace CompanyName.MyMeetings.API
             });
 
             services.AddScoped<IAuthorizationHandler, HasPermissionAuthorizationHandler>();
+
+            services.AddHealthChecks()
+                .AddCheck("database", new SqlServerHealthCheck(_configuration.GetConnectionString(MeetingsConnectionString)));
         }
 
         public void ConfigureContainer(ContainerBuilder containerBuilder)
@@ -120,7 +122,11 @@ namespace CompanyName.MyMeetings.API
             // app.UseAuthentication();
             app.UseAuthorization();
 
-            app.UseEndpoints(endpoints => { endpoints.MapControllers(); });
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapControllers();
+                endpoints.MapHealthChecks("/health");
+            });
         }
 
         private static void ConfigureLogger()

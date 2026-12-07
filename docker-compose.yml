@@ -1,6 +1,44 @@
-version: '3.4'
+name: mymeetings
+
+# Local development only. Override the demo SA password with MSSQL_SA_PASSWORD (environment or .env file).
+x-connection-string: &connection-string "Server=mymeetingsdb,1433;Database=MyMeetings;User=sa;Password=${MSSQL_SA_PASSWORD:-Test@12345};Encrypt=False;"
 
 services:
+
+  mymeetingsdb:
+    container_name: mymeetings_db
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Test@12345}
+    ports:
+      - "1445:1433"
+    networks:
+      - mymeetings-network
+    healthcheck:
+      # Recent SQL Server 2022 images ship sqlcmd only under mssql-tools18, which needs -C to trust the self-signed certificate.
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q \"SELECT 1\" -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  migrator:
+    container_name: mymeetings_db_migrator
+    build:
+      context: ./src/
+      dockerfile: ./Database/Dockerfile_DatabaseMigrator
+    networks:
+      - mymeetings-network
+    environment:
+      MIGRATOR_CONNECTION_STRING: *connection-string
+      MIGRATOR_CREATE_DATABASE: "true"
+    depends_on:
+      mymeetingsdb:
+        condition: service_healthy
+    restart: "no"
 
   backend:
     container_name: mymeetings_backend
@@ -9,40 +47,14 @@ services:
     ports:
       - "5000:8080"
     networks:
-      - starfish-crm-network
+      - mymeetings-network
     environment:
-      - Meetings_MeetingsConnectionString=Server=mymeetingsdb,1433;Database=MyMeetings;User=sa;Password=Test@12345;Encrypt=False;
+      # Startup reads environment variables with the "Meetings_" prefix; "__" maps to the ConnectionStrings section.
+      Meetings_ConnectionStrings__MeetingsConnectionString: *connection-string
     depends_on:
-      - migrator
-    restart: on-failure
-
-  mymeetingsdb:
-    build: ./src/Database/
-    platform: linux/amd64
-    ports:
-      - 1445:1433
-    networks:
-      - starfish-crm-network
-
-  migrator:
-    container_name: mymeetings_db_migrator
-    build:
-      context: ./src/
-      dockerfile: ./Database/Dockerfile_DatabaseMigrator
-    networks:
-      - starfish-crm-network
-    environment:
-      - ASPNETCORE_MyMeetings_IntegrationTests_ConnectionString=Server=mymeetingsdb,1433;Database=MyMeetings;User=sa;Password=Test@12345;Encrypt=False;
-    command:
-      [
-        "./wait-for-it.sh",
-        "mymeetingsdb:1433",
-        "--timeout=60",
-        "--",
-        "/bin/bash",
-        "/entrypoint_DatabaseMigrator.sh"
-      ]
+      migrator:
+        condition: service_completed_successfully
     restart: on-failure
 
 networks:
-  starfish-crm-network:
+  mymeetings-network:
