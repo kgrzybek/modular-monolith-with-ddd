@@ -30,8 +30,8 @@
   </ItemGroup>
 
   <ItemGroup Label="Building blocks">
-    <PackageVersion Include="Autofac" Version="7.1.0" />
-    <PackageVersion Include="Autofac.Extensions.DependencyInjection" Version="8.0.0" />
+    <PackageVersion Include="Autofac" Version="9.3.5" />
+    <PackageVersion Include="Autofac.Extensions.DependencyInjection" Version="11.0.3" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="FluentValidation" Version="11.12.0" />
     <PackageVersion Include="MediatR" Version="12.5.0" />
