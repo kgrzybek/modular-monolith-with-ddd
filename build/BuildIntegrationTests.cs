@@ -183,6 +183,33 @@ public partial class Build
                 .SetProjectFile(integrationTest));
         });
 
+    const string RegistrationsModuleIntegrationTestsAssemblyName = "CompanyNames.MyMeetings.Modules.Registrations.IntegrationTests";
+
+    Target BuildRegistrationsModuleIntegrationTests => _ => _
+        .DependsOn(RunDatabaseMigrations)
+        .Executes(() =>
+        {
+            var integrationTest = Solution.GetAllProjects(RegistrationsModuleIntegrationTestsAssemblyName).First();
+
+            DotNetBuild(s => s
+                .SetProjectFile(integrationTest)
+                .DisableNoRestore());
+        });
+
+    Target RunRegistrationsModuleIntegrationTests => _ => _
+        .DependsOn(BuildRegistrationsModuleIntegrationTests)
+        .Executes(() =>
+        {
+            var integrationTest = Solution.GetAllProjects(RegistrationsModuleIntegrationTestsAssemblyName).First();
+            Environment.SetEnvironmentVariable(
+                MyMeetingsDatabaseEnvName,
+                MyMeetingsDatabaseConnectionString);
+
+            DotNetTest(s => s
+                .EnableNoBuild()
+                .SetProjectFile(integrationTest));
+        });
+
     const string PaymentsModuleIntegrationTestsAssemblyName = "CompanyName.MyMeetings.Modules.Payments.IntegrationTests";
 
     Target BuildPaymentsModuleIntegrationTests => _ => _
@@ -242,6 +269,7 @@ public partial class Build
             RunAdministrationModuleIntegrationTests,
             RunMeetingsModuleIntegrationTests,
             RunPaymentsModuleIntegrationTests,
+            RunRegistrationsModuleIntegrationTests,
             RunUserAccessModuleIntegrationTests,
             RunSystemIntegrationTests)
         .Triggers(StopSqlServer)
