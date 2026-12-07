@@ -1,7 +1,7 @@
-﻿using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
 using CompanyName.MyMeetings.Modules.Meetings.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Meetings.Application.Contracts;
-using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace CompanyName.MyMeetings.Modules.Meetings.Infrastructure.Configuration.Processing

@@ -1,6 +1,6 @@
-﻿using CompanyName.MyMeetings.Modules.Registrations.Application.Configuration.Commands;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Registrations.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Registrations.Application.UserRegistrations.SendUserRegistrationConfirmationEmail;
-using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Registrations.Application.UserRegistrations.RegisterNewUser
 {

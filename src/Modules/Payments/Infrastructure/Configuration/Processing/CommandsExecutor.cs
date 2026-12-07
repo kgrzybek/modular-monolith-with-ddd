@@ -1,6 +1,6 @@
 ﻿using Autofac;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Payments.Application.Contracts;
-using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Processing
 {

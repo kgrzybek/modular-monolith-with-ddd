@@ -16,9 +16,6 @@
     <PackageReference Include="dbup-sqlserver" />
     <PackageReference Include="Serilog.AspNetCore" />
   </ItemGroup>
-  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('BuildingBlocks.Domain'))">
-    <PackageReference Include="MediatR" />
-  </ItemGroup>
   <ItemGroup Condition="$(MSBuildProjectName.EndsWith('BuildingBlocks.Application'))">
     <PackageReference Include="Dapper" />
     <PackageReference Include="FluentValidation" />

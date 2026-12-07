@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using CompanyName.MyMeetings.ArchTests.SeedWork;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Administration.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Administration.Domain.MeetingGroupProposals;
 using CompanyName.MyMeetings.Modules.Administration.Infrastructure;
@@ -15,7 +16,6 @@ using CompanyName.MyMeetings.Modules.Registrations.Infrastructure;
 using CompanyName.MyMeetings.Modules.UserAccess.Application.Contracts;
 using CompanyName.MyMeetings.Modules.UserAccess.Domain.Users;
 using CompanyName.MyMeetings.Modules.UserAccess.Infrastructure;
-using MediatR;
 using NetArchTest.Rules;
 using NUnit.Framework;
 

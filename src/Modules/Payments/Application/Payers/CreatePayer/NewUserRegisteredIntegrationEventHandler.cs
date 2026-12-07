@@ -1,6 +1,6 @@
-﻿using CompanyName.MyMeetings.Modules.Payments.Application.Configuration.Commands;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Payments.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Registrations.IntegrationEvents;
-using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Application.Payers.CreatePayer
 {

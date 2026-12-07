@@ -2051,7 +2051,6 @@ List of technologies, frameworks and libraries used for implementation:
 - [Newtonsoft.Json](https://www.newtonsoft.com/json) (serialization/deserialization to/from JSON)
 - [Quartz.NET](https://www.quartz-scheduler.net/) (background processing)
 - [FluentValidation](https://fluentvalidation.net/) (data validation)
-- [MediatR](https://github.com/jbogard/MediatR) (mediator implementation)
 - [Postman](https://www.getpostman.com/) (API tests)
 - [NUnit](https://nunit.org/) (Testing framework)
 - [NSubstitute](https://nsubstitute.github.io/) (Testing isolation framework)

@@ -1,5 +1,5 @@
-﻿using CompanyName.MyMeetings.Modules.Payments.Application.Contracts;
-using MediatR;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Payments.Application.Contracts;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Application.Configuration.Queries
 {

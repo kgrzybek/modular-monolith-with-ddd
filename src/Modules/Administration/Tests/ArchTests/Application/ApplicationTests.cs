@@ -1,10 +1,10 @@
 using System.Reflection;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Administration.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Administration.Application.Configuration.Queries;
 using CompanyName.MyMeetings.Modules.Administration.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Administration.ArchTests.SeedWork;
 using FluentValidation;
-using MediatR;
 using NetArchTest.Rules;
 using Newtonsoft.Json;
 using NUnit.Framework;
@@ -148,7 +148,7 @@ namespace CompanyName.MyMeetings.Modules.Administration.ArchTests.Application
         }
 
         [Test]
-        public void MediatR_RequestHandler_Should_NotBe_Used_Directly()
+        public void RequestHandler_Should_NotBe_Used_Directly()
         {
             var types = Types.InAssembly(ApplicationAssembly)
                 .That().DoNotHaveName("ICommandHandler`1")
@@ -168,27 +168,6 @@ namespace CompanyName.MyMeetings.Modules.Administration.ArchTests.Application
                     x.IsGenericType &&
                     x.GetGenericTypeDefinition() == typeof(IQueryHandler<,>));
                 if (!isCommandHandler && !isCommandWithResultHandler && !isQueryHandler)
-                {
-                    failingTypes.Add(type);
-                }
-            }
-
-            AssertFailingTypes(failingTypes);
-        }
-
-        [Test]
-        public void Command_With_Result_Should_Not_Return_Unit()
-        {
-            Type commandWithResultHandlerType = typeof(ICommandHandler<,>);
-            IEnumerable<Type> types = Types.InAssembly(ApplicationAssembly)
-                .That().ImplementInterface(commandWithResultHandlerType)
-                .GetTypes().ToList();
-
-            List<Type> failingTypes = [];
-            foreach (Type type in types)
-            {
-                Type interfaceType = type.GetInterface(commandWithResultHandlerType.Name);
-                if (interfaceType?.GenericTypeArguments[1] == typeof(Unit))
                 {
                     failingTypes.Add(type);
                 }

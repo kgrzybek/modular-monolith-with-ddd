@@ -1,13 +1,12 @@
-﻿using System.Reflection;
-using Autofac;
+﻿using Autofac;
 using Autofac.Core;
 using Autofac.Features.Variance;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
+using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.Mediation;
 using CompanyName.MyMeetings.Modules.Administration.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Administration.Application.Configuration.Queries;
 using FluentValidation;
-using MediatR;
-using MediatR.Pipeline;
 
 namespace CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configuration.Mediation
 {
@@ -20,8 +19,8 @@ namespace CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configura
             .InstancePerDependency()
             .IfNotRegistered(typeof(IServiceProvider));
 
-            builder.RegisterAssemblyTypes(typeof(IMediator).GetTypeInfo().Assembly)
-                .AsImplementedInterfaces()
+            builder.RegisterType<Mediator>()
+                .As<IMediator>()
                 .InstancePerLifetimeScope();
 
             var mediatorOpenTypes = new[]
@@ -31,11 +30,6 @@ namespace CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configura
                 typeof(IQueryHandler<,>),
                 typeof(INotificationHandler<>),
                 typeof(IValidator<>),
-                typeof(IRequestPreProcessor<>),
-                typeof(IStreamRequestHandler<,>),
-                typeof(IRequestPostProcessor<,>),
-                typeof(IRequestExceptionHandler<,,>),
-                typeof(IRequestExceptionAction<,>),
             };
             builder.RegisterSource(new ScopedContravariantRegistrationSource(
                 mediatorOpenTypes));
@@ -47,9 +41,6 @@ namespace CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configura
                     .AsImplementedInterfaces()
                     .FindConstructorsWith(new AllConstructorFinder());
             }
-
-            builder.RegisterGeneric(typeof(RequestPostProcessorBehavior<,>)).As(typeof(IPipelineBehavior<,>));
-            builder.RegisterGeneric(typeof(RequestPreProcessorBehavior<,>)).As(typeof(IPipelineBehavior<,>));
         }
 
         private class ScopedContravariantRegistrationSource : IRegistrationSource

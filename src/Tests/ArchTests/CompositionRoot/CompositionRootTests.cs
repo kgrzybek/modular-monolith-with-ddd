@@ -3,6 +3,7 @@ using Autofac;
 using Autofac.Core;
 using CompanyName.MyMeetings.BuildingBlocks.Application;
 using CompanyName.MyMeetings.BuildingBlocks.Application.Emails;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.Emails;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.EventBus;
 using CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configuration;
@@ -10,7 +11,6 @@ using CompanyName.MyMeetings.Modules.Meetings.Infrastructure.Configuration;
 using CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration;
 using CompanyName.MyMeetings.Modules.Registrations.Infrastructure.Configuration;
 using CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration;
-using MediatR;
 using NSubstitute;
 using NUnit.Framework;
 using Serilog.Core;
@@ -18,7 +18,7 @@ using Serilog.Core;
 namespace CompanyName.MyMeetings.ArchTests.CompositionRoot
 {
     /// <summary>
-    /// Builds each module's Autofac container without a database and resolves every MediatR handler,
+    /// Builds each module's Autofac container without a database and resolves every mediator handler,
     /// so that registration and decorator problems (for example circular dependencies) fail fast
     /// instead of surfacing at runtime or only in integration tests.
     /// </summary>
@@ -84,7 +84,7 @@ namespace CompanyName.MyMeetings.ArchTests.CompositionRoot
                 var chain = GetDecoratorChain(scope.Resolve(commandHandlerService));
                 var chainDescription = string.Join(" -> ", chain);
 
-                // MediatR resolves IRequestHandler<TCommand>; every command must be logged, then validated,
+                // The mediator resolves IRequestHandler<TCommand>; every command must be logged, then validated,
                 // then run in a unit of work, in exactly this order and once each.
                 string[] expectedDecorators = ["LoggingCommandHandler", "ValidationCommandHandler", "UnitOfWorkCommandHandler"];
                 var isExpectedChain = chain.Count == expectedDecorators.Length + 1 &&
