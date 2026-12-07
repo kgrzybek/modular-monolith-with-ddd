@@ -40,7 +40,7 @@ namespace CompanyName.MyMeetings.Modules.Meetings.Domain.UnitTests.SeedWork
             return domainEvents;
         }
 
-        public static void AssertBrokenRule<TRule>(TestDelegate testDelegate)
+        public static void AssertBrokenRule<TRule>(Action testDelegate)
             where TRule : class, IBusinessRule
         {
             var message = $"Expected {typeof(TRule).Name} broken rule";
@@ -51,7 +51,7 @@ namespace CompanyName.MyMeetings.Modules.Meetings.Domain.UnitTests.SeedWork
             }
         }
 
-        public static void AssertBrokenRule<TRule>(AsyncTestDelegate testDelegate)
+        public static void AssertBrokenRule<TRule>(Func<Task> testDelegate)
             where TRule : class, IBusinessRule
         {
             var message = $"Expected {typeof(TRule).Name} broken rule";

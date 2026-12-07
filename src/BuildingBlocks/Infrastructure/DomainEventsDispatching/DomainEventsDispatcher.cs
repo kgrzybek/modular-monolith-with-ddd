@@ -3,8 +3,8 @@ using Autofac.Core;
 using CompanyName.MyMeetings.BuildingBlocks.Application.Events;
 using CompanyName.MyMeetings.BuildingBlocks.Application.Outbox;
 using CompanyName.MyMeetings.BuildingBlocks.Domain;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.Serialization;
-using MediatR;
 using Newtonsoft.Json;
 
 namespace CompanyName.MyMeetings.BuildingBlocks.Infrastructure.DomainEventsDispatching

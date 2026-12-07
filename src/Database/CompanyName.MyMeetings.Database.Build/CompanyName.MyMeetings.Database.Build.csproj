@@ -1,7 +1,9 @@
-<Project Sdk="MSBuild.Sdk.SqlProj/2.6.1">
+<Project Sdk="MSBuild.Sdk.SqlProj/3.3.0">
   <PropertyGroup>
     <SqlServerVersion>Sql130</SqlServerVersion>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <!-- SQLPROJ0002 only reports that a newer SDK version exists; upgrades are handled with the dependency refresh. -->
+    <NoWarn>$(NoWarn);SQLPROJ0002</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="..\CompanyName.MyMeetings.Database\Structure\**\*.sql" />

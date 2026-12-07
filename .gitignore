@@ -275,3 +275,6 @@ UploadedFiles
 #Nuke working directory
 .nuke-working-directory
 /src/API/CompanyName.MyMeetings.API/tempkey.jwk
+
+# NUKE build logs and temporary files
+.nuke/temp/

@@ -1,4 +1,4 @@
-﻿using MediatR;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 
 namespace CompanyName.MyMeetings.Modules.UserAccess.Application.Contracts
 {

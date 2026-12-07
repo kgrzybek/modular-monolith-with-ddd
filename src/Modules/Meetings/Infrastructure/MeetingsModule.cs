@@ -1,8 +1,8 @@
 ﻿using Autofac;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Meetings.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Meetings.Infrastructure.Configuration;
 using CompanyName.MyMeetings.Modules.Meetings.Infrastructure.Configuration.Processing;
-using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Meetings.Infrastructure
 {

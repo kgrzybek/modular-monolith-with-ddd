@@ -6,7 +6,7 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Q
 {
     public class ExpireSubscriptionPaymentsJob : IJob
     {
-        public async Task Execute(IJobExecutionContext context)
+        public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
         {
             await CommandsExecutor.Execute(new ExpireSubscriptionPaymentsCommand());
         }

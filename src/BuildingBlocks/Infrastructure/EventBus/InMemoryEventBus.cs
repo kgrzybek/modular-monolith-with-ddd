@@ -15,6 +15,14 @@
 
         private readonly IDictionary<string, List<IIntegrationEventHandler>> _handlersDictionary;
 
+        /// <summary>
+        /// Removes all subscriptions. For tests that initialize the modules more than once in one process.
+        /// </summary>
+        public void Reset()
+        {
+            _handlersDictionary.Clear();
+        }
+
         public void Subscribe<T>(IIntegrationEventHandler<T> handler)
             where T : IntegrationEvent
         {

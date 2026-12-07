@@ -1,9 +1,9 @@
 ﻿using System.Data;
 using System.Reflection;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Registrations.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Registrations.Infrastructure.Configuration.Processing.Outbox;
 using Dapper;
-using MediatR;
 using Newtonsoft.Json;
 
 namespace CompanyNames.MyMeetings.Modules.Registrations.IntegrationTests.SeedWork

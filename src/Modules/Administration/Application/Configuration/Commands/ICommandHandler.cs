@@ -1,5 +1,5 @@
-﻿using CompanyName.MyMeetings.Modules.Administration.Application.Contracts;
-using MediatR;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Administration.Application.Contracts;
 
 namespace CompanyName.MyMeetings.Modules.Administration.Application.Configuration.Commands
 {

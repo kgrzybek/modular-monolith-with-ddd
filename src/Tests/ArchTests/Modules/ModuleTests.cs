@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using CompanyName.MyMeetings.ArchTests.SeedWork;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Administration.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Administration.Domain.MeetingGroupProposals;
 using CompanyName.MyMeetings.Modules.Administration.Infrastructure;
@@ -9,10 +10,12 @@ using CompanyName.MyMeetings.Modules.Meetings.Infrastructure;
 using CompanyName.MyMeetings.Modules.Payments.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Payments.Domain.MeetingFees;
 using CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration;
+using CompanyName.MyMeetings.Modules.Registrations.Application.Contracts;
+using CompanyName.MyMeetings.Modules.Registrations.Domain.UserRegistrations;
+using CompanyName.MyMeetings.Modules.Registrations.Infrastructure;
 using CompanyName.MyMeetings.Modules.UserAccess.Application.Contracts;
 using CompanyName.MyMeetings.Modules.UserAccess.Domain.Users;
 using CompanyName.MyMeetings.Modules.UserAccess.Infrastructure;
-using MediatR;
 using NetArchTest.Rules;
 using NUnit.Framework;
 
@@ -24,7 +27,7 @@ namespace CompanyName.MyMeetings.ArchTests.Modules
         [Test]
         public void AdministrationModule_DoesNotHave_Dependency_On_Other_Modules()
         {
-            List<string> otherModules = [MeetingsNamespace, PaymentsNamespace, UserAccessNamespace];
+            List<string> otherModules = [MeetingsNamespace, PaymentsNamespace, UserAccessNamespace, RegistrationsNamespace];
             List<Assembly> administrationAssemblies =
             [
                 typeof(IAdministrationModule).Assembly,
@@ -47,7 +50,7 @@ namespace CompanyName.MyMeetings.ArchTests.Modules
         [Test]
         public void MeetingsModule_DoesNotHave_Dependency_On_Other_Modules()
         {
-            List<string> otherModules = [AdministrationNamespace, PaymentsNamespace, UserAccessNamespace];
+            List<string> otherModules = [AdministrationNamespace, PaymentsNamespace, UserAccessNamespace, RegistrationsNamespace];
             List<Assembly> meetingsAssemblies =
             [
                 typeof(IMeetingsModule).Assembly,
@@ -70,7 +73,7 @@ namespace CompanyName.MyMeetings.ArchTests.Modules
         [Test]
         public void PaymentsModule_DoesNotHave_Dependency_On_Other_Modules()
         {
-            List<string> otherModules = [AdministrationNamespace, MeetingsNamespace, UserAccessNamespace];
+            List<string> otherModules = [AdministrationNamespace, MeetingsNamespace, UserAccessNamespace, RegistrationsNamespace];
             List<Assembly> paymentsAssemblies =
             [
                 typeof(IPaymentsModule).Assembly,
@@ -93,7 +96,7 @@ namespace CompanyName.MyMeetings.ArchTests.Modules
         [Test]
         public void UserAccessModule_DoesNotHave_Dependency_On_Other_Modules()
         {
-            List<string> otherModules = [AdministrationNamespace, MeetingsNamespace, PaymentsNamespace];
+            List<string> otherModules = [AdministrationNamespace, MeetingsNamespace, PaymentsNamespace, RegistrationsNamespace];
             List<Assembly> userAccessAssemblies =
             [
                 typeof(IUserAccessModule).Assembly,
@@ -102,6 +105,29 @@ namespace CompanyName.MyMeetings.ArchTests.Modules
             ];
 
             var result = Types.InAssemblies(userAccessAssemblies)
+                .That()
+                .DoNotImplementInterface(typeof(INotificationHandler<>))
+                .And().DoNotHaveNameEndingWith("IntegrationEventHandler")
+                .And().DoNotHaveName("EventsBusStartup")
+                .Should()
+                .NotHaveDependencyOnAny(otherModules.ToArray())
+                .GetResult();
+
+            AssertArchTestResult(result);
+        }
+
+        [Test]
+        public void RegistrationsModule_DoesNotHave_Dependency_On_Other_Modules()
+        {
+            List<string> otherModules = [AdministrationNamespace, MeetingsNamespace, PaymentsNamespace, UserAccessNamespace];
+            List<Assembly> registrationsAssemblies =
+            [
+                typeof(IRegistrationsModule).Assembly,
+                typeof(UserRegistration).Assembly,
+                typeof(RegistrationsContext).Assembly
+            ];
+
+            var result = Types.InAssemblies(registrationsAssemblies)
                 .That()
                 .DoNotImplementInterface(typeof(INotificationHandler<>))
                 .And().DoNotHaveNameEndingWith("IntegrationEventHandler")

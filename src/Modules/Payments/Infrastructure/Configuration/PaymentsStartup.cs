@@ -42,6 +42,8 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration
 
             ConfigureCompositionRoot(connectionString, executionContextAccessor, moduleLogger, emailsConfiguration, eventsBus, runQuartz);
 
+            RunEventsProjectors();
+
             if (runQuartz)
             {
                 QuartzStartup.Initialize(moduleLogger, internalProcessingPoolingInterval);
@@ -97,8 +99,6 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration
             _container = containerBuilder.Build();
 
             PaymentsCompositionRoot.SetContainer(_container);
-
-            RunEventsProjectors();
         }
 
         private static void RunEventsProjectors()

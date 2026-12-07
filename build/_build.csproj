@@ -2,19 +2,26 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace></RootNamespace>
     <NoWarn>CS0649;CS0169</NoWarn>
     <NukeRootDirectory>..</NukeRootDirectory>
     <NukeScriptDirectory>..</NukeScriptDirectory>
     <NukeTelemetryVersion>1</NukeTelemetryVersion>
-    <EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Dapper" Version="2.1.24" />
-    <PackageReference Include="Nuke.Common" Version="7.0.6" />
-    <PackageReference Include="System.Data.SqlClient" Version="4.8.6" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="Nuke.Common" Version="10.1.0" />
+    <!-- NUKE evaluates projects with the installed SDK's MSBuild, which needs NuGet.Frameworks at least as new as its own
+         (SDK 10.0.4xx: 7.9). Nuke.Common 10.1.0 brings 6.12, which makes that evaluation fail. -->
+    <PackageReference Include="NuGet.Frameworks" Version="7.9.0" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.7" />
+    <!-- Transitive pins (security). Nuke.Tooling brings NuGet.Packaging 6.12.1; MSBuild and SqlClient bring
+         System.Security.Cryptography.Xml 9.0.0 and Pkcs 9.0.x. NuGet.Packaging stays on NuGet.Frameworks' 7.9 line. -->
+    <PackageReference Include="NuGet.Packaging" Version="7.9.0" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.15" />
   </ItemGroup>
 
 </Project>

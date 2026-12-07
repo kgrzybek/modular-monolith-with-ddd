@@ -1,51 +1,83 @@
 {
   "$schema": "http://json-schema.org/draft-04/schema#",
-  "$ref": "#/definitions/build",
-  "title": "Build Schema",
   "definitions": {
-    "build": {
-      "type": "object",
+    "Host": {
+      "type": "string",
+      "enum": [
+        "AppVeyor",
+        "AzurePipelines",
+        "Bamboo",
+        "Bitbucket",
+        "Bitrise",
+        "GitHubActions",
+        "GitLab",
+        "Jenkins",
+        "Rider",
+        "SpaceAutomation",
+        "TeamCity",
+        "Terminal",
+        "TravisCI",
+        "VisualStudio",
+        "VSCode"
+      ]
+    },
+    "ExecutableTarget": {
+      "type": "string",
+      "enum": [
+        "ArchitectureTests",
+        "BuildAdministrationModuleIntegrationTests",
+        "BuildAndUnitTests",
+        "BuildMeetingsModuleIntegrationTests",
+        "BuildPaymentsModuleIntegrationTests",
+        "BuildRegistrationsModuleIntegrationTests",
+        "BuildSystemIntegrationTests",
+        "BuildUserAccessModuleIntegrationTests",
+        "Clean",
+        "Compile",
+        "CompileDbUpMigrator",
+        "CompileDbUpMigratorForIntegrationTests",
+        "DevDown",
+        "DevUp",
+        "MigrateDatabase",
+        "PrepareSqlServer",
+        "PrepareSUT",
+        "RemoveSqlServerContainer",
+        "Restore",
+        "RunAdministrationModuleIntegrationTests",
+        "RunAllIntegrationTests",
+        "RunDatabaseMigrations",
+        "RunMeetingsModuleIntegrationTests",
+        "RunPaymentsModuleIntegrationTests",
+        "RunRegistrationsModuleIntegrationTests",
+        "RunSystemIntegrationTests",
+        "RunUserAccessModuleIntegrationTests",
+        "StopSqlServer",
+        "UnitTests"
+      ]
+    },
+    "Verbosity": {
+      "type": "string",
+      "description": "",
+      "enum": [
+        "Verbose",
+        "Normal",
+        "Minimal",
+        "Quiet"
+      ]
+    },
+    "NukeBuild": {
       "properties": {
-        "Configuration": {
-          "type": "string",
-          "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)",
-          "enum": [
-            "Debug",
-            "Release"
-          ]
-        },
         "Continue": {
           "type": "boolean",
           "description": "Indicates to continue a previously failed build attempt"
-        },
-        "DatabaseConnectionString": {
-          "type": "string",
-          "description": "Modular Monolith database connection string"
         },
         "Help": {
           "type": "boolean",
           "description": "Shows the help text for this build assembly"
         },
         "Host": {
-          "type": "string",
           "description": "Host for execution. Default is 'automatic'",
-          "enum": [
-            "AppVeyor",
-            "AzurePipelines",
-            "Bamboo",
-            "Bitbucket",
-            "Bitrise",
-            "GitHubActions",
-            "GitLab",
-            "Jenkins",
-            "Rider",
-            "SpaceAutomation",
-            "TeamCity",
-            "Terminal",
-            "TravisCI",
-            "VisualStudio",
-            "VSCode"
-          ]
+          "$ref": "#/definitions/Host"
         },
         "NoLogo": {
           "type": "boolean",
@@ -74,35 +106,41 @@
           "type": "array",
           "description": "List of targets to be skipped. Empty list skips all dependencies",
           "items": {
-            "type": "string",
-            "enum": [
-              "ArchitectureTests",
-              "BuildAdministrationModuleIntegrationTests",
-              "BuildAndUnitTests",
-              "BuildMeetingsModuleIntegrationTests",
-              "BuildPaymentsModuleIntegrationTests",
-              "BuildSystemIntegrationTests",
-              "BuildUserAccessModuleIntegrationTests",
-              "Clean",
-              "Compile",
-              "CompileDbUpMigrator",
-              "CompileDbUpMigratorForIntegrationTests",
-              "CreateDatabase",
-              "MigrateDatabase",
-              "PrepareInputFiles",
-              "PrepareSqlServer",
-              "PrepareSUT",
-              "Restore",
-              "RunAdministrationModuleIntegrationTests",
-              "RunAllIntegrationTests",
-              "RunDatabaseMigrations",
-              "RunMeetingsModuleIntegrationTests",
-              "RunPaymentsModuleIntegrationTests",
-              "RunSystemIntegrationTests",
-              "RunUserAccessModuleIntegrationTests",
-              "UnitTests"
-            ]
+            "$ref": "#/definitions/ExecutableTarget"
           }
+        },
+        "Target": {
+          "type": "array",
+          "description": "List of targets to be invoked. Default is '{default_target}'",
+          "items": {
+            "$ref": "#/definitions/ExecutableTarget"
+          }
+        },
+        "Verbosity": {
+          "description": "Logging verbosity during build execution. Default is 'Normal'",
+          "$ref": "#/definitions/Verbosity"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "properties": {
+        "Configuration": {
+          "type": "string",
+          "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)",
+          "enum": [
+            "Debug",
+            "Release"
+          ]
+        },
+        "DatabaseConnectionString": {
+          "type": "string",
+          "description": "Modular Monolith database connection string"
+        },
+        "KeepSqlServer": {
+          "type": "boolean",
+          "description": "Keep the SQL Server container running after the integration tests - Default is 'false'"
         },
         "Solution": {
           "type": "string",
@@ -111,52 +149,11 @@
         "SUTTestName": {
           "type": "string",
           "description": "SUT creator test name to execute"
-        },
-        "Target": {
-          "type": "array",
-          "description": "List of targets to be invoked. Default is '{default_target}'",
-          "items": {
-            "type": "string",
-            "enum": [
-              "ArchitectureTests",
-              "BuildAdministrationModuleIntegrationTests",
-              "BuildAndUnitTests",
-              "BuildMeetingsModuleIntegrationTests",
-              "BuildPaymentsModuleIntegrationTests",
-              "BuildSystemIntegrationTests",
-              "BuildUserAccessModuleIntegrationTests",
-              "Clean",
-              "Compile",
-              "CompileDbUpMigrator",
-              "CompileDbUpMigratorForIntegrationTests",
-              "CreateDatabase",
-              "MigrateDatabase",
-              "PrepareInputFiles",
-              "PrepareSqlServer",
-              "PrepareSUT",
-              "Restore",
-              "RunAdministrationModuleIntegrationTests",
-              "RunAllIntegrationTests",
-              "RunDatabaseMigrations",
-              "RunMeetingsModuleIntegrationTests",
-              "RunPaymentsModuleIntegrationTests",
-              "RunSystemIntegrationTests",
-              "RunUserAccessModuleIntegrationTests",
-              "UnitTests"
-            ]
-          }
-        },
-        "Verbosity": {
-          "type": "string",
-          "description": "Logging verbosity during build execution. Default is 'Normal'",
-          "enum": [
-            "Minimal",
-            "Normal",
-            "Quiet",
-            "Verbose"
-          ]
         }
       }
+    },
+    {
+      "$ref": "#/definitions/NukeBuild"
     }
-  }
+  ]
 }

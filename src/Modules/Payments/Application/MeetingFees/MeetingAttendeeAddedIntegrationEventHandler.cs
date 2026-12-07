@@ -1,7 +1,7 @@
-﻿using CompanyName.MyMeetings.Modules.Meetings.IntegrationEvents;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Meetings.IntegrationEvents;
 using CompanyName.MyMeetings.Modules.Payments.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Payments.Application.MeetingFees.CreateMeetingFee;
-using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Application.MeetingFees
 {

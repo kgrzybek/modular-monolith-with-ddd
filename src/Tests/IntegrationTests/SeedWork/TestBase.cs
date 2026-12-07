@@ -1,5 +1,4 @@
 using System.Data;
-using System.Data.SqlClient;
 using CompanyName.MyMeetings.BuildingBlocks.Application.Emails;
 using CompanyName.MyMeetings.BuildingBlocks.Domain;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.Emails;
@@ -13,7 +12,14 @@ using CompanyName.MyMeetings.Modules.Meetings.Application.Contracts;
 using CompanyName.MyMeetings.Modules.Meetings.Domain.SharedKernel;
 using CompanyName.MyMeetings.Modules.Meetings.Infrastructure;
 using CompanyName.MyMeetings.Modules.Meetings.Infrastructure.Configuration;
+using CompanyName.MyMeetings.Modules.Registrations.Application.Contracts;
+using CompanyName.MyMeetings.Modules.Registrations.Infrastructure;
+using CompanyName.MyMeetings.Modules.Registrations.Infrastructure.Configuration;
+using CompanyName.MyMeetings.Modules.UserAccess.Application.Contracts;
+using CompanyName.MyMeetings.Modules.UserAccess.Infrastructure;
+using CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration;
 using Dapper;
+using Microsoft.Data.SqlClient;
 using NSubstitute;
 using NUnit.Framework;
 using Serilog;
@@ -29,6 +35,10 @@ namespace CompanyName.MyMeetings.IntegrationTests.SeedWork
         protected IAdministrationModule AdministrationModule { get; private set; }
 
         protected IMeetingsModule MeetingsModule { get; private set; }
+
+        protected IRegistrationsModule RegistrationsModule { get; private set; }
+
+        protected IUserAccessModule UserAccessModule { get; private set; }
 
         protected IEmailSender EmailSender { get; private set; }
 
@@ -63,6 +73,9 @@ namespace CompanyName.MyMeetings.IntegrationTests.SeedWork
             EmailSender = Substitute.For<IEmailSender>();
             ExecutionContext = new ExecutionContextMock(Guid.NewGuid());
 
+            // The in-memory bus is a process-wide singleton: drop the previous test's subscriptions,
+            // otherwise every event is delivered once per earlier test and the duplicate inbox insert fails.
+            InMemoryEventBus.Instance.Reset();
             EventsBus = new InMemoryEventBusClient(Logger);
 
             AdministrationStartup.Initialize(
@@ -78,8 +91,28 @@ namespace CompanyName.MyMeetings.IntegrationTests.SeedWork
                 new EmailsConfiguration("from@email.com"),
                 EventsBus);
 
+            RegistrationsStartup.Initialize(
+                ConnectionString,
+                ExecutionContext,
+                Logger,
+                new EmailsConfiguration("from@email.com"),
+                "IntegrationTestsKey",
+                EmailSender,
+                EventsBus);
+
+            UserAccessStartup.Initialize(
+                ConnectionString,
+                ExecutionContext,
+                Logger,
+                new EmailsConfiguration("from@email.com"),
+                "IntegrationTestsKey",
+                EmailSender,
+                EventsBus);
+
             AdministrationModule = new AdministrationModule();
             MeetingsModule = new MeetingsModule();
+            RegistrationsModule = new RegistrationsModule();
+            UserAccessModule = new UserAccessModule();
         }
 
         [TearDown]
@@ -90,7 +123,7 @@ namespace CompanyName.MyMeetings.IntegrationTests.SeedWork
             SystemClock.Reset();
         }
 
-        protected static void AssertBrokenRule<TRule>(AsyncTestDelegate testDelegate)
+        protected static void AssertBrokenRule<TRule>(Func<Task> testDelegate)
             where TRule : class, IBusinessRule
         {
             var message = $"Expected {typeof(TRule).Name} broken rule";
@@ -125,7 +158,16 @@ namespace CompanyName.MyMeetings.IntegrationTests.SeedWork
                                "DELETE FROM [meetings].[MeetingCommentingConfigurations] " +
                                "DELETE FROM [meetings].[Meetings] " +
                                "DELETE FROM [meetings].[MeetingWaitlistMembers] " +
-                               "DELETE FROM [meetings].[Members] ";
+                               "DELETE FROM [meetings].[Members] " +
+                               "DELETE FROM [registrations].[InboxMessages] " +
+                               "DELETE FROM [registrations].[InternalCommands] " +
+                               "DELETE FROM [registrations].[OutboxMessages] " +
+                               "DELETE FROM [registrations].[UserRegistrations] " +
+                               "DELETE FROM [users].[InboxMessages] " +
+                               "DELETE FROM [users].[InternalCommands] " +
+                               "DELETE FROM [users].[OutboxMessages] " +
+                               "DELETE FROM [users].[UserRoles] " +
+                               "DELETE FROM [users].[Users] ";
 
             await connection.ExecuteScalarAsync(sql);
         }

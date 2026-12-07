@@ -1,4 +1,5 @@
-﻿using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
 using CompanyName.MyMeetings.Modules.Registrations.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Registrations.Application.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -8,12 +9,12 @@ namespace CompanyName.MyMeetings.Modules.Registrations.Infrastructure.Configurat
     internal class UnitOfWorkCommandHandlerDecorator<T> : ICommandHandler<T>
         where T : ICommand
     {
-        private readonly ICommandHandler<T> _decorated;
+        private readonly IRequestHandler<T> _decorated;
         private readonly IUnitOfWork _unitOfWork;
         private readonly RegistrationsContext _registrationsContext;
 
         public UnitOfWorkCommandHandlerDecorator(
-            ICommandHandler<T> decorated,
+            IRequestHandler<T> decorated,
             IUnitOfWork unitOfWork,
             RegistrationsContext registrationsContext)
         {

@@ -1,4 +1,5 @@
-﻿using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.BuildingBlocks.Infrastructure;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.InternalCommands;
 using CompanyName.MyMeetings.Modules.Administration.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Administration.Application.Contracts;
@@ -10,11 +11,11 @@ namespace CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configura
         where T : ICommand
     {
         private readonly AdministrationContext _administrationContext;
-        private readonly ICommandHandler<T> _decorated;
+        private readonly IRequestHandler<T> _decorated;
         private readonly IUnitOfWork _unitOfWork;
 
         public UnitOfWorkCommandHandlerDecorator(
-            ICommandHandler<T> decorated,
+            IRequestHandler<T> decorated,
             IUnitOfWork unitOfWork,
             AdministrationContext administrationContext)
         {

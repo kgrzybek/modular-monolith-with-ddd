@@ -5,7 +5,7 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.P
     [DisallowConcurrentExecution]
     public class ProcessInternalCommandsJob : IJob
     {
-        public async Task Execute(IJobExecutionContext context)
+        public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
         {
             await CommandsExecutor.Execute(new ProcessInternalCommandsCommand());
         }

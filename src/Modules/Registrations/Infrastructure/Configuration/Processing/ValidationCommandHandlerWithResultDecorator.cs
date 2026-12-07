@@ -1,4 +1,5 @@
 ﻿using CompanyName.MyMeetings.BuildingBlocks.Application;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.Registrations.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Registrations.Application.Contracts;
 using FluentValidation;
@@ -10,11 +11,11 @@ namespace CompanyName.MyMeetings.Modules.Registrations.Infrastructure.Configurat
     {
         private readonly IList<IValidator<T>> _validators;
 
-        private readonly ICommandHandler<T, TResult> _decorated;
+        private readonly IRequestHandler<T, TResult> _decorated;
 
         public ValidationCommandHandlerWithResultDecorator(
             IList<IValidator<T>> validators,
-            ICommandHandler<T, TResult> decorated)
+            IRequestHandler<T, TResult> decorated)
         {
             this._validators = validators;
             _decorated = decorated;

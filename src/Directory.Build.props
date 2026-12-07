@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Configurations>Debug;Release;Production</Configurations>
     <NoWarn>1591;1701;1702;8032;NU1701;AD0001;NU5128;NU1603</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -21,8 +21,23 @@
     <RunAnalyzersDuringLiveAnalysis>True</RunAnalyzersDuringLiveAnalysis>
     <RunAnalyzersDuringBuild>True</RunAnalyzersDuringBuild>
     <EnableNETAnalyzers>True</EnableNETAnalyzers>
+    <!-- Pinned so that a newer SDK cannot add analyzer errors (TreatWarningsAsErrors) without a deliberate change. -->
+    <AnalysisLevel>10.0</AnalysisLevel>
     <Optimize>True</Optimize>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Label="NuGetAudit">
+    <NuGetAudit>true</NuGetAudit>
+    <!-- Audit transitive packages too, so issues surface now rather than at the net10.0 cut-over. -->
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <!--
+      Advisories are reported as warnings but must not fail compilation: with TreatWarningsAsErrors
+      a newly published advisory would otherwise break unchanged commits. CI enforces them in a
+      dedicated vulnerability scan step (see .github/workflows/buildPipeline.yml).
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup Label="ConfigFiles">

@@ -24,6 +24,12 @@ namespace CompanyName.MyMeetings.API.Configuration.Authorization
             HasPermissionAuthorizationRequirement requirement,
             HasPermissionAttribute attribute)
         {
+            // Anonymous callers fail the policy's authenticated-user requirement (401); there is no user to look up.
+            if (context.User.Identity?.IsAuthenticated != true)
+            {
+                return;
+            }
+
             var permissions = await _userAccessModule.ExecuteQueryAsync(new GetUserPermissionsQuery(_executionContextAccessor.UserId));
 
             if (!await AuthorizeAsync(attribute.Name, permissions))
@@ -35,14 +41,9 @@ namespace CompanyName.MyMeetings.API.Configuration.Authorization
             context.Succeed(requirement);
         }
 
-        private Task<bool> AuthorizeAsync(string permission, List<UserPermissionDto> permissions)
+        private static Task<bool> AuthorizeAsync(string permission, List<UserPermissionDto> permissions)
         {
-#if !DEBUG
-            return Task.FromResult(true);
-#endif
-#pragma warning disable CS0162 // Unreachable code detected
             return Task.FromResult(permissions.Any(x => x.Code == permission));
-#pragma warning restore CS0162 // Unreachable code detected
         }
     }
 }

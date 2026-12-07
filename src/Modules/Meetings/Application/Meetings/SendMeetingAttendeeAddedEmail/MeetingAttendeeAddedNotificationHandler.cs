@@ -1,5 +1,5 @@
-﻿using CompanyName.MyMeetings.Modules.Meetings.Application.Configuration.Commands;
-using MediatR;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Meetings.Application.Configuration.Commands;
 
 namespace CompanyName.MyMeetings.Modules.Meetings.Application.Meetings.SendMeetingAttendeeAddedEmail
 {

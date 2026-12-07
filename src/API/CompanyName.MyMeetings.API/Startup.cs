@@ -1,12 +1,15 @@
 ﻿using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using CompanyName.MyMeetings.API.Configuration.Authorization;
+using CompanyName.MyMeetings.API.Configuration.Cors;
 using CompanyName.MyMeetings.API.Configuration.ExecutionContext;
 using CompanyName.MyMeetings.API.Configuration.Extensions;
+using CompanyName.MyMeetings.API.Configuration.HealthChecks;
 using CompanyName.MyMeetings.API.Configuration.Validation;
 using CompanyName.MyMeetings.API.Modules.Administration;
 using CompanyName.MyMeetings.API.Modules.Meetings;
 using CompanyName.MyMeetings.API.Modules.Payments;
+using CompanyName.MyMeetings.API.Modules.Registrations;
 using CompanyName.MyMeetings.API.Modules.UserAccess;
 using CompanyName.MyMeetings.BuildingBlocks.Application;
 using CompanyName.MyMeetings.BuildingBlocks.Domain;
@@ -30,9 +33,16 @@ namespace CompanyName.MyMeetings.API
     public class Startup
     {
         private const string MeetingsConnectionString = "MeetingsConnectionString";
+
+        // Not in appsettings.json: Development gets demo values from appsettings.Development.json,
+        // every other environment must supply them (user-secrets or Meetings_ environment variables).
+        private const string ClientSecretSetting = "Identity:ClientSecret";
+
+        private const string TextEncryptionKeySetting = "Security:TextEncryptionKey";
         private static ILogger _logger;
         private static ILogger _loggerForApi;
         private readonly IConfiguration _configuration;
+        private readonly bool _requireHttps;
 
         public Startup(IWebHostEnvironment env)
         {
@@ -45,7 +55,8 @@ namespace CompanyName.MyMeetings.API
                 .AddEnvironmentVariables("Meetings_")
                 .Build();
 
-            _loggerForApi.Information("Connection string:" + _configuration.GetConnectionString(MeetingsConnectionString));
+            // Local development and the Docker Compose stack serve plain HTTP.
+            _requireHttps = !env.IsDevelopment() && !_configuration.GetValue<bool>("Identity:AllowInsecureHttp");
 
             AuthorizationChecker.CheckAllEndpoints();
         }
@@ -54,9 +65,15 @@ namespace CompanyName.MyMeetings.API
         {
             services.AddControllers();
 
+            var allowedOrigins = CorsConfiguration.GetAllowedOrigins(_configuration);
+            services.AddConfiguredCors(allowedOrigins);
+            _loggerForApi.Information(
+                "CORS allowed origins: {AllowedOrigins}",
+                allowedOrigins.Length == 0 ? "none (same origin only)" : string.Join(", ", allowedOrigins));
+
             services.AddSwaggerDocumentation();
 
-            services.ConfigureIdentityService();
+            services.ConfigureIdentityService(_requireHttps, GetRequiredSetting(ClientSecretSetting));
 
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>();
@@ -67,16 +84,10 @@ namespace CompanyName.MyMeetings.API
                 x.Map<BusinessRuleValidationException>(ex => new BusinessRuleValidationExceptionProblemDetails(ex));
             });
 
-            services.AddAuthorization(options =>
-            {
-                options.AddPolicy(HasPermissionAttribute.HasPermissionPolicyName, policyBuilder =>
-                {
-                    policyBuilder.Requirements.Add(new HasPermissionAuthorizationRequirement());
-                    policyBuilder.AddAuthenticationSchemes("Bearer");
-                });
-            });
+            services.AddPermissionAuthorization();
 
-            services.AddScoped<IAuthorizationHandler, HasPermissionAuthorizationHandler>();
+            services.AddHealthChecks()
+                .AddCheck("database", new SqlServerHealthCheck(_configuration.GetConnectionString(MeetingsConnectionString)));
         }
 
         public void ConfigureContainer(ContainerBuilder containerBuilder)
@@ -84,6 +95,7 @@ namespace CompanyName.MyMeetings.API
             containerBuilder.RegisterModule(new MeetingsAutofacModule());
             containerBuilder.RegisterModule(new AdministrationAutofacModule());
             containerBuilder.RegisterModule(new UserAccessAutofacModule());
+            containerBuilder.RegisterModule(new RegistrationsAutofacModule());
             containerBuilder.RegisterModule(new PaymentsAutofacModule());
         }
 
@@ -92,8 +104,7 @@ namespace CompanyName.MyMeetings.API
         {
             var container = app.ApplicationServices.GetAutofacRoot();
 
-            app.UseCors(builder =>
-                builder.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+            app.UseCors();
 
             InitializeModules(container);
 
@@ -101,13 +112,11 @@ namespace CompanyName.MyMeetings.API
 
             app.UseSwaggerDocumentation();
 
-            app.AddIdentityService();
+            // Maps InvalidCommandException to 400 and BusinessRuleValidationException to 409 in every environment.
+            // Exception details (stack traces) are only included in Development.
+            app.UseProblemDetails();
 
-            if (env.IsDevelopment())
-            {
-                app.UseProblemDetails();
-            }
-            else
+            if (!env.IsDevelopment())
             {
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
@@ -117,10 +126,14 @@ namespace CompanyName.MyMeetings.API
 
             app.UseRouting();
 
-            // app.UseAuthentication();
+            app.UseAuthentication();
             app.UseAuthorization();
 
-            app.UseEndpoints(endpoints => { endpoints.MapControllers(); });
+            app.UseEndpoints(endpoints =>
+            {
+                endpoints.MapControllers();
+                endpoints.MapHealthChecks("/health");
+            });
         }
 
         private static void ConfigureLogger()
@@ -163,7 +176,7 @@ namespace CompanyName.MyMeetings.API
                 executionContextAccessor,
                 _logger,
                 emailsConfiguration,
-                _configuration["Security:TextEncryptionKey"],
+                GetRequiredSetting(TextEncryptionKeySetting),
                 null,
                 null);
 
@@ -179,9 +192,23 @@ namespace CompanyName.MyMeetings.API
                 executionContextAccessor,
                 _logger,
                 emailsConfiguration,
-                _configuration["Security:TextEncryptionKey"],
+                GetRequiredSetting(TextEncryptionKeySetting),
                 null,
                 null);
+        }
+
+        private string GetRequiredSetting(string key)
+        {
+            var value = _configuration[key];
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new InvalidOperationException(
+                    $"The setting '{key}' is not configured. Set it with user-secrets " +
+                    $"(dotnet user-secrets set \"{key}\" <value>) or the environment variable " +
+                    $"Meetings_{key.Replace(":", "__", StringComparison.Ordinal)}.");
+            }
+
+            return value;
         }
     }
 }

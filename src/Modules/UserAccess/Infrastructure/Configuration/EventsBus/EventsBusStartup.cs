@@ -1,6 +1,7 @@
 ﻿using Autofac;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.EventBus;
 using CompanyName.MyMeetings.Modules.Meetings.IntegrationEvents;
+using CompanyName.MyMeetings.Modules.Registrations.IntegrationEvents;
 using Serilog;
 
 namespace CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration.EventsBus
@@ -18,6 +19,7 @@ namespace CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration
             var eventBus = UserAccessCompositionRoot.BeginLifetimeScope().Resolve<IEventsBus>();
 
             SubscribeToIntegrationEvent<MemberCreatedIntegrationEvent>(eventBus, logger);
+            SubscribeToIntegrationEvent<UserRegistrationConfirmedIntegrationEvent>(eventBus, logger);
         }
 
         private static void SubscribeToIntegrationEvent<T>(IEventsBus eventBus, ILogger logger)

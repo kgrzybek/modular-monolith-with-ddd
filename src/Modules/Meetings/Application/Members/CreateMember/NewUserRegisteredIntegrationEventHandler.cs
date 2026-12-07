@@ -1,6 +1,6 @@
-﻿using CompanyName.MyMeetings.Modules.Meetings.Application.Configuration.Commands;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
+using CompanyName.MyMeetings.Modules.Meetings.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Registrations.IntegrationEvents;
-using MediatR;
 
 namespace CompanyName.MyMeetings.Modules.Meetings.Application.Members.CreateMember
 {

@@ -1,4 +1,5 @@
 ﻿using CompanyName.MyMeetings.BuildingBlocks.Application;
+using CompanyName.MyMeetings.BuildingBlocks.Domain.Mediation;
 using CompanyName.MyMeetings.Modules.UserAccess.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.UserAccess.Application.Contracts;
 using Serilog;
@@ -13,12 +14,12 @@ namespace CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration
     {
         private readonly ILogger _logger;
         private readonly IExecutionContextAccessor _executionContextAccessor;
-        private readonly ICommandHandler<T> _decorated;
+        private readonly IRequestHandler<T> _decorated;
 
         public LoggingCommandHandlerDecorator(
             ILogger logger,
             IExecutionContextAccessor executionContextAccessor,
-            ICommandHandler<T> decorated)
+            IRequestHandler<T> decorated)
         {
             _logger = logger;
             _executionContextAccessor = executionContextAccessor;
