@@ -17,6 +17,8 @@ namespace CompanyName.MyMeetings.ArchTests.SeedWork
 
         public const string UserAccessNamespace = "CompanyName.MyMeetings.Modules.UserAccess";
 
+        public const string RegistrationsNamespace = "CompanyName.MyMeetings.Modules.Registrations";
+
         protected static void AssertAreImmutable(IEnumerable<Type> types)
         {
             List<Type> failingTypes = [];
