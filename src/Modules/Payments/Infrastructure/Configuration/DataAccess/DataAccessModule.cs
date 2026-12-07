@@ -5,7 +5,6 @@ using CompanyName.MyMeetings.Modules.Payments.Application.Configuration.Projecti
 using CompanyName.MyMeetings.Modules.Payments.Domain.SeedWork;
 using CompanyName.MyMeetings.Modules.Payments.Infrastructure.AggregateStore;
 using Microsoft.Extensions.Logging;
-using SqlStreamStore;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.DataAccess
 {
@@ -22,19 +21,16 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.D
 
         protected override void Load(ContainerBuilder builder)
         {
-            builder.RegisterType<PaymentsSqlConnectionFactory>()
+            builder.RegisterType<SqlConnectionFactory>()
                 .As<ISqlConnectionFactory>()
                 .WithParameter("connectionString", _databaseConnectionString)
                 .InstancePerLifetimeScope();
 
-            builder.Register(a =>
-            new MsSqlStreamStore(new MsSqlStreamStoreSettings(_databaseConnectionString)
-            {
-                Schema = DatabaseSchema.Name
-            }))
-                .As<IStreamStore>();
+            builder.RegisterType<SqlServerEventStore>()
+                .AsSelf()
+                .InstancePerLifetimeScope();
 
-            builder.RegisterType<SqlStreamAggregateStore>()
+            builder.RegisterType<SqlServerAggregateStore>()
                 .As<IAggregateStore>()
                 .InstancePerLifetimeScope();
 

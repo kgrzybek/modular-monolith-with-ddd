@@ -1340,14 +1340,13 @@ The main elements of *Event Sourcing* are as follows:
 
 #### Tool
 
-In order not to reinvent the wheel, the *SQL Stream Store* library was used. As the [documentation](https://sqlstreamstore.readthedocs.io/en/latest/) says:
+The event store is a small implementation on SQL Server (`SqlServerEventStore` in the Payments module), built on Dapper. It used to be the [SQL Stream Store](https://github.com/SQLStreamStore/SQLStreamStore) library, which is no longer maintained; the implementation keeps that library's tables (*payments.Streams*, *payments.Messages*) and stream id format, so existing events stay readable. It provides what the module needs:
 
-*SQL Stream Store is a .NET library to assist with developing applications that use event sourcing or wish to use stream based patterns over a relational database and existing operational infrastructure.*
+1. Appending to a stream with an **expected version** (optimistic concurrency): if another command appended to the stream after the aggregate was loaded, the append fails with `WrongExpectedVersionException`.
+2. Appends take part in the **ambient [TransactionScope](https://learn.microsoft.com/en-us/dotnet/api/system.transactions.transactionscope)**, so events are saved in the same transaction as the outbox messages.
+3. Reading all events in position order. Appends are serialized until they commit, so positions become visible in increasing order and a subscriber never skips an event.
 
-Like every library, it has its limitations and assumptions (I recommend the linked documentation chapter "Things you need to know before adopting"). For me, the most important 2 points from this chapter are:
-
-1. *"Subscriptions (and thus projections) are **eventually consistent** and always will be."* This means that there will always be an inconsistency time from saving the event to the stream and processing the event by the projector(s).
-2. *"No support for ambient System.Transaction scopes enforcing the concept of the stream as the consistency and transactional boundary."* This means that if we save the event to a events stream and want to save something **in the same transaction**, we must use [TransactionScope](https://learn.microsoft.com/en-us/dotnet/api/system.transactions.transactionscope?view=net-8.0). If we cannot use *TransactionScope* for some reason, we must accept the Eventual Consistency also in this case.
+Subscriptions (and thus projections) are **eventually consistent**: there is always some time between saving an event to the stream and processing it by the projector(s).
 
 Other popular tools:
 
@@ -1515,64 +1514,56 @@ public abstract class AggregateRoot
 
 ```
 
-Aggregate Store implementation with SQL Stream Store library usage:
+Aggregate Store implementation:
 
 ```csharp
-public class SqlStreamAggregateStore : IAggregateStore
+public class SqlServerAggregateStore : IAggregateStore
 {
-    private readonly IStreamStore _streamStore;
+    private readonly SqlServerEventStore _eventStore;
 
     private readonly List<IDomainEvent> _appendedChanges;
 
     private readonly List<AggregateToSave> _aggregatesToSave;
 
-    public SqlStreamAggregateStore(
-        ISqlConnectionFactory sqlConnectionFactory)
+    public SqlServerAggregateStore(SqlServerEventStore eventStore)
     {
-        _appendedChanges = new List<IDomainEvent>();
+        _appendedChanges = [];
 
-        _streamStore =
-            new MsSqlStreamStore(
-                new MsSqlStreamStoreSettings(sqlConnectionFactory.GetConnectionString())
-                    {
-                        Schema = DatabaseSchema.Name
-                });
-
-        _aggregatesToSave = new List<AggregateToSave>();
+        _aggregatesToSave = [];
+        _eventStore = eventStore;
     }
 
     public async Task Save()
     {
         foreach (var aggregateToSave in _aggregatesToSave)
         {
-            await _streamStore.AppendToStream(
+            await _eventStore.AppendToStream(
                 GetStreamId(aggregateToSave.Aggregate),
                 aggregateToSave.Aggregate.Version,
-                aggregateToSave.Messages.ToArray());
+                aggregateToSave.Messages);
         }
 
         _aggregatesToSave.Clear();
     }
 
-    public async Task<T> Load<T>(AggregateId<T> aggregateId) where T : AggregateRoot
+    public async Task<T> Load<T>(AggregateId<T> aggregateId)
+        where T : AggregateRoot
     {
         var streamId = GetStreamId(aggregateId);
 
-        IList<IDomainEvent> domainEvents = new List<IDomainEvent>();
-        ReadStreamPage readStreamPage;
-        do
+        List<IDomainEvent> domainEvents = [];
+        foreach (var message in await _eventStore.ReadStreamForwards(streamId))
         {
-            readStreamPage = await _streamStore.ReadStreamForwards(streamId, StreamVersion.Start, maxCount: 100);
-            var messages = readStreamPage.Messages;
-            foreach (var streamMessage in messages)
-            {
-                Type type = DomainEventTypeMappings.Dictionary[streamMessage.Type];
-                var jsonData = await streamMessage.GetJsonData();
-                var domainEvent = JsonConvert.DeserializeObject(jsonData, type) as IDomainEvent;
+            Type type = DomainEventTypeMappings.Dictionary[message.Type];
+            var domainEvent = JsonConvert.DeserializeObject(message.JsonData, type) as IDomainEvent;
 
-                domainEvents.Add(domainEvent);
-            }
-        } while (!readStreamPage.IsEnd);
+            domainEvents.Add(domainEvent);
+        }
+
+        if (!domainEvents.Any())
+        {
+            return null;
+        }
 
         var aggregate = (T)Activator.CreateInstance(typeof(T), true);
 
@@ -1580,7 +1571,6 @@ public class SqlStreamAggregateStore : IAggregateStore
 
         return aggregate;
     }
-
 ```
 
 ##### Events Projection
@@ -1589,67 +1579,73 @@ The whole process looks like this:
 
 ![](docs/Images/ES_events_projection.png)
 
-1. Special class `Subscriptions Manager` subscribes to Events Store (using SQL Store Stream library)
-2. Events Store raises `StreamMessageRecievedEvent`
+1. Special class `Subscriptions Manager` polls the Events Store for events after the last stored checkpoint
+2. Events are processed one by one, in position order
 3. `Subscriptions Manager` invokes all projectors
 4. If projector know how to handle given event, it updates particular read model. In current implementation it updates special table in SQL database.
+5. The checkpoint is stored after each event. An event whose projection fails is retried, never skipped.
 
 `SubscriptionsManager` class implementation:
 
 ```csharp
 public class SubscriptionsManager
 {
-    private readonly IStreamStore _streamStore;
+    private const int BatchSize = 100;
 
-    public SubscriptionsManager(
-        IStreamStore streamStore)
+    private static readonly TimeSpan PollingInterval = TimeSpan.FromMilliseconds(500);
+
+    // Start() reads the stored checkpoint and runs Run(checkpoint) in the background; Stop() cancels it.
+
+    private async Task Run(long? checkpoint, CancellationToken cancellationToken)
     {
-        _streamStore = streamStore;
-    }
-
-    public void Start()
-    {
-        long? actualPosition;
-
-        using (var scope = PaymentsCompositionRoot.BeginLifetimeScope())
+        while (!cancellationToken.IsCancellationRequested)
         {
-            var checkpointStore = scope.Resolve<ICheckpointStore>();
+            var batchWasFull = false;
+            try
+            {
+                IReadOnlyList<EventStoreMessage> messages;
+                using (var scope = PaymentsCompositionRoot.BeginLifetimeScope())
+                {
+                    messages = await scope.Resolve<SqlServerEventStore>().ReadAllForwards(checkpoint, BatchSize);
+                }
 
-            actualPosition = checkpointStore.GetCheckpoint(SubscriptionCode.All);
+                batchWasFull = messages.Count == BatchSize;
+                foreach (var message in messages)
+                {
+                    await Project(message);
+                    checkpoint = message.Position;
+                }
+            }
+            catch (Exception exception)
+            {
+                _logger.Error(exception, "Projecting events after position {Position} failed; retrying", checkpoint);
+            }
+
+            if (!batchWasFull)
+            {
+                await Task.Delay(PollingInterval, cancellationToken);
+            }
         }
-
-        _streamStore.SubscribeToAll(actualPosition, StreamMessageReceived);
     }
 
-    public void Stop()
+    private static async Task Project(EventStoreMessage message)
     {
-        _streamStore.Dispose();
-    }
-
-    private static async Task StreamMessageReceived(
-        IAllStreamSubscription subscription, StreamMessage streamMessage, CancellationToken cancellationToken)
-    {
-        var type = DomainEventTypeMappings.Dictionary[streamMessage.Type];
-        var jsonData = await streamMessage.GetJsonData(cancellationToken);
-        var domainEvent = JsonConvert.DeserializeObject(jsonData, type) as IDomainEvent;
+        var type = DomainEventTypeMappings.Dictionary[message.Type];
+        var domainEvent = JsonConvert.DeserializeObject(message.JsonData, type) as IDomainEvent;
 
         using var scope = PaymentsCompositionRoot.BeginLifetimeScope();
 
         var projectors = scope.Resolve<IList<IProjector>>();
 
-        var tasks = projectors
-            .Select(async projector =>
-            {
-                await projector.Project(domainEvent);
-            });
-
-        await Task.WhenAll(tasks);
+        foreach (var projector in projectors)
+        {
+            await projector.Project(domainEvent);
+        }
 
         var checkpointStore = scope.Resolve<ICheckpointStore>();
-        await checkpointStore.StoreCheckpoint(SubscriptionCode.All, streamMessage.Position);
+        await checkpointStore.StoreCheckpoint(SubscriptionCode.All, message.Position);
     }
 }
-
 ```
 
 Example projector:
@@ -1730,7 +1726,7 @@ Sample *Event Store* view after execution of SubscriptionLifecycleTests Integrat
 3. Renewing Subscription
 4. Expiring Subscription
 
-looks like this (*SQL Stream Store* table - *payments.Messages*):
+looks like this (event store table - *payments.Messages*):
 
 ![](docs/Images/ES_event_store_db_sample.png)
 
@@ -2062,7 +2058,6 @@ List of technologies, frameworks and libraries used for implementation:
 - [Visual Paradigm Community Edition](https://www.visual-paradigm.com/download/community.jsp) (CASE tool for modeling and documentation)
 - [NetArchTest](https://github.com/BenMorris/NetArchTest) (Architecture Unit Tests library)
 - [Polly](https://github.com/App-vNext/Polly) (Resilience and transient-fault-handling library)
-- [SQL Stream Store](https://github.com/SQLStreamStore) (Library to assist with Event Sourcing)
 - [DbUp](https://dbup.readthedocs.io/en/latest/) (Database migrations deployment)
 - [SSDT Database Project](https://docs.microsoft.com/en-us/sql/ssdt/how-to-create-a-new-database-project) (Database structure versioning)
 - [GitHub Actions](https://docs.github.com/en/actions) (Continuous Integration workflows implementation)

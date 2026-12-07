@@ -33,7 +33,6 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <PackageReference Include="Polly" />
-    <PackageReference Include="SqlStreamStore.MsSql" />
   </ItemGroup>
   <ItemGroup Condition="$(MSBuildProjectFullPath.Contains('Tests'))">
     <PackageReference Include="NetArchTest.Rules" />

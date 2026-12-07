@@ -1,38 +1,34 @@
-﻿using CompanyName.MyMeetings.BuildingBlocks.Application.Data;
-using CompanyName.MyMeetings.BuildingBlocks.Domain;
+﻿using CompanyName.MyMeetings.BuildingBlocks.Domain;
 using CompanyName.MyMeetings.BuildingBlocks.Infrastructure.Serialization;
 using CompanyName.MyMeetings.Modules.Payments.Domain.SeedWork;
 using Newtonsoft.Json;
-using SqlStreamStore;
-using SqlStreamStore.Streams;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.AggregateStore
 {
-    public class SqlStreamAggregateStore : IAggregateStore
+    public class SqlServerAggregateStore : IAggregateStore
     {
-        private readonly IStreamStore _streamStore;
+        private readonly SqlServerEventStore _eventStore;
 
         private readonly List<IDomainEvent> _appendedChanges;
 
         private readonly List<AggregateToSave> _aggregatesToSave;
 
-        public SqlStreamAggregateStore(
-            ISqlConnectionFactory sqlConnectionFactory, IStreamStore streamStore)
+        public SqlServerAggregateStore(SqlServerEventStore eventStore)
         {
             _appendedChanges = [];
 
             _aggregatesToSave = [];
-            _streamStore = streamStore;
+            _eventStore = eventStore;
         }
 
         public async Task Save()
         {
             foreach (var aggregateToSave in _aggregatesToSave)
             {
-                await _streamStore.AppendToStream(
+                await _eventStore.AppendToStream(
                     GetStreamId(aggregateToSave.Aggregate),
                     aggregateToSave.Aggregate.Version,
-                    aggregateToSave.Messages.ToArray());
+                    aggregateToSave.Messages);
             }
 
             _aggregatesToSave.Clear();
@@ -44,25 +40,13 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.AggregateStore
             var streamId = GetStreamId(aggregateId);
 
             List<IDomainEvent> domainEvents = [];
-            ReadStreamPage readStreamPage;
-            int position = StreamVersion.Start;
-            int take = 100;
-            do
+            foreach (var message in await _eventStore.ReadStreamForwards(streamId))
             {
-                readStreamPage = await _streamStore.ReadStreamForwards(streamId, position, take);
-                var messages = readStreamPage.Messages;
-                foreach (var streamMessage in messages)
-                {
-                    Type type = DomainEventTypeMappings.Dictionary[streamMessage.Type];
-                    var jsonData = await streamMessage.GetJsonData();
-                    var domainEvent = JsonConvert.DeserializeObject(jsonData, type) as IDomainEvent;
+                Type type = DomainEventTypeMappings.Dictionary[message.Type];
+                var domainEvent = JsonConvert.DeserializeObject(message.JsonData, type) as IDomainEvent;
 
-                    domainEvents.Add(domainEvent);
-                }
-
-                position += take;
+                domainEvents.Add(domainEvent);
             }
-            while (!readStreamPage.IsEnd);
 
             if (!domainEvents.Any())
             {
@@ -94,7 +78,7 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.AggregateStore
 
         private class AggregateToSave
         {
-            public AggregateToSave(AggregateRoot aggregate, List<NewStreamMessage> messages)
+            public AggregateToSave(AggregateRoot aggregate, List<NewEventStoreMessage> messages)
             {
                 Aggregate = aggregate;
                 Messages = messages;
@@ -102,14 +86,14 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.AggregateStore
 
             public AggregateRoot Aggregate { get; }
 
-            public List<NewStreamMessage> Messages { get; }
+            public List<NewEventStoreMessage> Messages { get; }
         }
 
-        private NewStreamMessage[] CreateStreamMessages<T>(
+        private NewEventStoreMessage[] CreateStreamMessages<T>(
             T aggregate)
             where T : AggregateRoot
         {
-            List<NewStreamMessage> newStreamMessages = [];
+            List<NewEventStoreMessage> newStreamMessages = [];
 
             var domainEvents = aggregate.GetDomainEvents();
 
@@ -119,7 +103,7 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.AggregateStore
                 {
                     ContractResolver = new AllPropertiesContractResolver()
                 });
-                var message = new NewStreamMessage(
+                var message = new NewEventStoreMessage(
                     domainEvent.Id,
                     MapDomainEventToType(domainEvent),
                     jsonData);

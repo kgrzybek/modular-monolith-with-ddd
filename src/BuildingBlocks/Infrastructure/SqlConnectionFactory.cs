@@ -18,7 +18,7 @@ namespace CompanyName.MyMeetings.BuildingBlocks.Infrastructure
         {
             if (this._connection == null || this._connection.State != ConnectionState.Open)
             {
-                this._connection = CreateConnection(_connectionString);
+                this._connection = new SqlConnection(_connectionString);
                 this._connection.Open();
             }
 
@@ -27,7 +27,7 @@ namespace CompanyName.MyMeetings.BuildingBlocks.Infrastructure
 
         public IDbConnection CreateNewConnection()
         {
-            var connection = CreateConnection(_connectionString);
+            var connection = new SqlConnection(_connectionString);
             connection.Open();
 
             return connection;
@@ -44,17 +44,6 @@ namespace CompanyName.MyMeetings.BuildingBlocks.Infrastructure
             {
                 this._connection.Dispose();
             }
-        }
-
-        /// <summary>
-        /// Creates an unopened connection. Override to use another ADO.NET provider, for example to match a library
-        /// whose connections must share a TransactionScope with these ones.
-        /// </summary>
-        /// <param name="connectionString">The connection string.</param>
-        /// <returns>The connection.</returns>
-        protected virtual IDbConnection CreateConnection(string connectionString)
-        {
-            return new SqlConnection(connectionString);
         }
     }
 }
