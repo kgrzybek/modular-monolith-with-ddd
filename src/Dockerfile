@@ -1,11 +1,11 @@
 #See https://aka.ms/containerfastmode to understand how Visual Studio uses this Dockerfile to build your images for faster debugging.
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 # ASP.NET Core 8+ container images listen on port 8080 by default.
 EXPOSE 8080
 
-# The build stage uses the SDK pinned in global.json (10.0); the projects still target net8.0.
+# The build stage uses the SDK pinned in global.json.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY ["global.json", "Directory.Packages.props", "Directory.Build.props", "Directory.Build.targets", "stylecop.json", ".editorconfig", "./"]

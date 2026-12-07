@@ -90,7 +90,7 @@ namespace CompanyName.MyMeetings.IntegrationTests.SeedWork
             SystemClock.Reset();
         }
 
-        protected static void AssertBrokenRule<TRule>(AsyncTestDelegate testDelegate)
+        protected static void AssertBrokenRule<TRule>(Func<Task> testDelegate)
             where TRule : class, IBusinessRule
         {
             var message = $"Expected {typeof(TRule).Name} broken rule";

@@ -31,7 +31,7 @@ namespace CompanyName.MyMeetings.Modules.Administration.Domain.UnitTests.SeedWor
             return domainEvents;
         }
 
-        public static void AssertBrokenRule<TRule>(TestDelegate testDelegate)
+        public static void AssertBrokenRule<TRule>(Action testDelegate)
             where TRule : class, IBusinessRule
         {
             var message = $"Expected {typeof(TRule).Name} broken rule";

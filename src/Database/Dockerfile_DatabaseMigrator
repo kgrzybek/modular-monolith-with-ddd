@@ -1,5 +1,5 @@
 # Build context: ./src
-# The build stage uses the SDK pinned in global.json (10.0); the project itself still targets net8.0.
+# The build stage uses the SDK pinned in global.json.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
@@ -12,7 +12,7 @@ COPY ["Database/DatabaseMigrator/", "Database/DatabaseMigrator/"]
 RUN dotnet publish "Database/DatabaseMigrator/DatabaseMigrator.csproj" -c Release -o /app/publish --no-restore
 
 # aspnet (not runtime) because the migrator references Serilog.AspNetCore.
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/publish .
 COPY ["Database/CompanyName.MyMeetings.Database/Scripts/Migrations", "/migrations/"]

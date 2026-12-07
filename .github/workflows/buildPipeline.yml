@@ -16,10 +16,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          # SDK 10 (pinned in global.json) builds the solution; the 8.0 runtime runs the net8.0 tests.
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
       - name: Run build
         run: ./build.sh BuildAndUnitTests --configuration Release
       - name: Scan for vulnerable packages
@@ -46,9 +43,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          # SDK 10 (pinned in global.json) builds the solution; the 8.0 runtime runs the net8.0 tests.
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
       - name: Run build
         run: ./build.sh RunAllIntegrationTests

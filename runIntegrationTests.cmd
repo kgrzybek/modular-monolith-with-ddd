@@ -21,7 +21,7 @@ dotnet build src/ --configuration Release || GOTO :error
 
 REM The migrator creates the database and the "app" schema, then applies the migrations.
 SET MIGRATOR_CREATE_DATABASE=true
-dotnet "src/Database/DatabaseMigrator/bin/Release/net8.0/DatabaseMigrator.dll" "%ASPNETCORE_MyMeetings_IntegrationTests_ConnectionString%" "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations" || GOTO :error
+dotnet "src/Database/DatabaseMigrator/bin/Release/net10.0/DatabaseMigrator.dll" "%ASPNETCORE_MyMeetings_IntegrationTests_ConnectionString%" "src/Database/CompanyName.MyMeetings.Database/Scripts/Migrations" || GOTO :error
 
 SET TEST_FAILED=0
 dotnet test --configuration Release --no-build --verbosity normal src/Modules/Administration/Tests/IntegrationTests/CompanyName.MyMeetings.Modules.Administration.IntegrationTests.csproj || SET TEST_FAILED=1

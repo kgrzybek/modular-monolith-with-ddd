@@ -1770,7 +1770,7 @@ CI was implemented using [GitHub Actions](https://docs.github.com/en/actions/get
 
 **Steps description**<br/>
 a) Checkout repository - clean checkout of git repository <br/>
-b) Setup .NET - install .NET 8.0 SDK<br/>
+b) Setup .NET - install .NET 10.0 SDK<br/>
 c) Install dependencies - resolve NuGet packages<br/>
 d) Build - build solution<br/>
 e) Run Unit Tests - run automated Unit Tests (see section 3.10)<br/>
@@ -2040,7 +2040,7 @@ From the example above, one more important thing can be deduced - **code coverag
 
 List of technologies, frameworks and libraries used for implementation:
 
-- [.NET 8.0](https://dotnet.microsoft.com/download) (platform). Note for Visual Studio users: **VS 2019** is required.
+- [.NET 10.0](https://dotnet.microsoft.com/download) (platform). Note for Visual Studio users: **VS 2019** is required.
 - [MS SQL Server Express](https://www.microsoft.com/en-us/sql-server/sql-server-editions-express) (database)
 - [Entity Framework Core 8.0](https://docs.microsoft.com/en-us/ef/core/) (ORM Write Model implementation for DDD)
 - [Autofac](https://autofac.org/) (Inversion of Control Container)
@@ -2076,12 +2076,6 @@ List of technologies, frameworks and libraries used for implementation:
 ### Install .NET SDK
 
 - [Download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and install the .NET 10.0 SDK, which `global.json` pins (any 10.0.x feature band works).
-- The projects still target `net8.0`, so also install the [.NET 8.0 runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0). The NUKE build (`build.sh` / `build.cmd`) requires it. Without it, you can still run the tests directly on a newer runtime:
-
-  ```bash
-  DOTNET_ROLL_FORWARD=Major dotnet test src/CompanyName.MyMeetings.sln
-  ```
-
 - NuGet vulnerability advisories (NU1901–NU1904) are reported as build warnings and do not fail the build. To list them, run `dotnet list src/CompanyName.MyMeetings.sln package --vulnerable --include-transitive`.
 
 ### Create database
