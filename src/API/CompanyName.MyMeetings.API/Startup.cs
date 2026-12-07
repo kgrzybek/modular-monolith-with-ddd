@@ -8,6 +8,7 @@ using CompanyName.MyMeetings.API.Configuration.Validation;
 using CompanyName.MyMeetings.API.Modules.Administration;
 using CompanyName.MyMeetings.API.Modules.Meetings;
 using CompanyName.MyMeetings.API.Modules.Payments;
+using CompanyName.MyMeetings.API.Modules.Registrations;
 using CompanyName.MyMeetings.API.Modules.UserAccess;
 using CompanyName.MyMeetings.BuildingBlocks.Application;
 using CompanyName.MyMeetings.BuildingBlocks.Domain;
@@ -81,6 +82,7 @@ namespace CompanyName.MyMeetings.API
             containerBuilder.RegisterModule(new MeetingsAutofacModule());
             containerBuilder.RegisterModule(new AdministrationAutofacModule());
             containerBuilder.RegisterModule(new UserAccessAutofacModule());
+            containerBuilder.RegisterModule(new RegistrationsAutofacModule());
             containerBuilder.RegisterModule(new PaymentsAutofacModule());
         }
 
