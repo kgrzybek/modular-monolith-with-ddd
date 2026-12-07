@@ -191,7 +191,40 @@ namespace CompanyName.MyMeetings.Modules.UserAccess.Domain.UnitTests.Identity
             }
         }
 
-        private static async Task<(IHost Host, HttpClient Client)> StartApi(IUserAccessModule userAccessModule, bool requireHttps)
+        [Test]
+        public async Task PasswordGrant_UsesTheConfiguredClientSecret()
+        {
+            var (host, client) = await StartApi(_userAccessModule, requireHttps: false, clientSecret: "configured-secret");
+            try
+            {
+                var accepted = await client.PostAsync("/connect/token", TokenRequest(Login, Password, "ro.client", "configured-secret", null));
+                var oldDefault = await client.PostAsync("/connect/token", TokenRequest(Login, Password, "ro.client", "secret", null));
+
+                accepted.IsSuccessStatusCode.Should().BeTrue();
+                await ShouldBeError(oldDefault, "invalid_client");
+            }
+            finally
+            {
+                client.Dispose();
+                await host.StopAsync();
+                host.Dispose();
+            }
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("  ")]
+        public void ConfigureIdentityService_WithoutClientSecret_Throws(string clientSecret)
+        {
+            var services = new ServiceCollection();
+
+            var act = () => services.ConfigureIdentityService(requireHttps: false, clientSecret);
+
+            act.Should().Throw<ArgumentException>().WithParameterName("clientSecret");
+        }
+
+        private static async Task<(IHost Host, HttpClient Client)> StartApi(
+            IUserAccessModule userAccessModule, bool requireHttps, string clientSecret = "secret")
         {
             var host = new HostBuilder()
                 .ConfigureWebHost(webHost => webHost
@@ -200,7 +233,7 @@ namespace CompanyName.MyMeetings.Modules.UserAccess.Domain.UnitTests.Identity
                     {
                         services.AddRouting();
                         services.AddSingleton(userAccessModule);
-                        services.ConfigureIdentityService(requireHttps);
+                        services.ConfigureIdentityService(requireHttps, clientSecret);
                         services.AddAuthorization();
                     })
                     .Configure(app =>

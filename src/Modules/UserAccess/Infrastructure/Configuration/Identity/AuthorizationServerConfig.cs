@@ -4,7 +4,7 @@ namespace CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration
 
 /// <summary>
 /// The OAuth 2.0 contract that API clients use (see API/RequestExamples/Authentication.http).
-/// The values are unchanged from the former IdentityServer4 configuration.
+/// The values are unchanged from the former IdentityServer4 configuration; the client secret is configured.
 /// </summary>
 internal static class AuthorizationServerConfig
 {
@@ -14,10 +14,8 @@ internal static class AuthorizationServerConfig
 
     public const string ApiScope = "all";
 
+    // The client's secret comes from configuration (Identity:ClientSecret), see ConfigureIdentityService.
     public const string ClientId = "ro.client";
-
-    // Sample credentials for the resource owner password client, as documented in the README.
-    public const string ClientSecret = "secret";
 
     public static readonly string[] AllowedScopes = [ApiScope, Scopes.OpenId, Scopes.Profile];
 }

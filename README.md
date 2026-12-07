@@ -2117,7 +2117,7 @@ The API also reads environment variables with the `Meetings_` prefix, for exampl
 
 - Once it is running you'll need a token to make API calls. This is done via OAuth2 [Resource Owner Password Grant Type](https://www.oauth.com/oauth2-servers/access-tokens/password-grant/). The token endpoint (`POST /connect/token`) accepts the following:
 - `client_id = ro.client`
-- `client_secret = secret` **(this is literally the value - not a statement that this value is secret!)**
+- `client_secret = secret` **(this is literally the value - not a statement that this value is secret!)** This is the demo value used in Development and by `docker compose`. It is configured as `Identity:ClientSecret`; any other environment must set its own value.
 - `scope = all openid profile` (optional: a request without a scope gets all three)
 - `grant_type = password`
 
@@ -2164,7 +2164,9 @@ It will create following services: <br/>
 - Database Migrator, which creates the `MyMeetings` database, applies the migrations and exits.
 - Application (`http://localhost:5000`), started only after the migrations succeed. `GET /health` reports whether the API can reach the database.
 
-The demo SA password can be overridden with the `MSSQL_SA_PASSWORD` environment variable or a `.env` file next to `docker-compose.yml`. The database is not persisted: `docker compose down` removes it. Run [SeedDatabase.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/SeedDatabase.sql) against it to create test users.
+The demo SA password can be overridden with the `MSSQL_SA_PASSWORD` environment variable or a `.env` file next to `docker-compose.yml`. The same goes for the demo API secrets: `MYMEETINGS_CLIENT_SECRET` (default `secret`) and `MYMEETINGS_TEXT_ENCRYPTION_KEY`.
+
+Outside Development and the Docker Compose stack, the API needs `Identity:ClientSecret` and `Security:TextEncryptionKey` from user-secrets (`dotnet user-secrets set "Identity:ClientSecret" <value>` in the API project) or from the environment variables `Meetings_Identity__ClientSecret` and `Meetings_Security__TextEncryptionKey`. Startup fails with a message naming the missing setting. The database is not persisted: `docker compose down` removes it. Run [SeedDatabase.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/SeedDatabase.sql) against it to create test users.
 
 ### Run Integration Tests in Docker
 

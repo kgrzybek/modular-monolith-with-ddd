@@ -32,6 +32,12 @@ namespace CompanyName.MyMeetings.API
     public class Startup
     {
         private const string MeetingsConnectionString = "MeetingsConnectionString";
+
+        // Not in appsettings.json: Development gets demo values from appsettings.Development.json,
+        // every other environment must supply them (user-secrets or Meetings_ environment variables).
+        private const string ClientSecretSetting = "Identity:ClientSecret";
+
+        private const string TextEncryptionKeySetting = "Security:TextEncryptionKey";
         private static ILogger _logger;
         private static ILogger _loggerForApi;
         private readonly IConfiguration _configuration;
@@ -60,7 +66,7 @@ namespace CompanyName.MyMeetings.API
 
             services.AddSwaggerDocumentation();
 
-            services.ConfigureIdentityService(_requireHttps);
+            services.ConfigureIdentityService(_requireHttps, GetRequiredSetting(ClientSecretSetting));
 
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
             services.AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>();
@@ -164,7 +170,7 @@ namespace CompanyName.MyMeetings.API
                 executionContextAccessor,
                 _logger,
                 emailsConfiguration,
-                _configuration["Security:TextEncryptionKey"],
+                GetRequiredSetting(TextEncryptionKeySetting),
                 null,
                 null);
 
@@ -180,9 +186,23 @@ namespace CompanyName.MyMeetings.API
                 executionContextAccessor,
                 _logger,
                 emailsConfiguration,
-                _configuration["Security:TextEncryptionKey"],
+                GetRequiredSetting(TextEncryptionKeySetting),
                 null,
                 null);
+        }
+
+        private string GetRequiredSetting(string key)
+        {
+            var value = _configuration[key];
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new InvalidOperationException(
+                    $"The setting '{key}' is not configured. Set it with user-secrets " +
+                    $"(dotnet user-secrets set \"{key}\" <value>) or the environment variable " +
+                    $"Meetings_{key.Replace(":", "__", StringComparison.Ordinal)}.");
+            }
+
+            return value;
         }
     }
 }

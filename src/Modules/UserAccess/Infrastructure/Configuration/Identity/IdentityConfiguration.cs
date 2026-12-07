@@ -17,9 +17,17 @@ public static class IdentityConfiguration
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="requireHttps">Whether the token endpoint rejects requests that are not made over HTTPS.</param>
+    /// <param name="clientSecret">The secret of the <c>ro.client</c> client, from configuration (Identity:ClientSecret).</param>
     /// <returns>The same service collection.</returns>
-    public static IServiceCollection ConfigureIdentityService(this IServiceCollection services, bool requireHttps)
+    public static IServiceCollection ConfigureIdentityService(this IServiceCollection services, bool requireHttps, string clientSecret)
     {
+        if (string.IsNullOrWhiteSpace(clientSecret))
+        {
+            throw new ArgumentException("The client secret must not be empty.", nameof(clientSecret));
+        }
+
+        services.AddSingleton(new ClientSecret(clientSecret));
+
         services.AddOpenIddict()
             .AddServer(options =>
             {

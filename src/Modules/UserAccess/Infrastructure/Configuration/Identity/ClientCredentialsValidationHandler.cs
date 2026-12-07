@@ -12,14 +12,19 @@ namespace CompanyName.MyMeetings.Modules.UserAccess.Infrastructure.Configuration
 /// </summary>
 internal sealed class ClientCredentialsValidationHandler : IOpenIddictServerHandler<ValidateTokenRequestContext>
 {
-    private static readonly byte[] ExpectedSecret = Encoding.UTF8.GetBytes(AuthorizationServerConfig.ClientSecret);
+    private readonly byte[] _expectedSecret;
+
+    public ClientCredentialsValidationHandler(ClientSecret clientSecret)
+    {
+        _expectedSecret = Encoding.UTF8.GetBytes(clientSecret.Value);
+    }
 
     public ValueTask HandleAsync(ValidateTokenRequestContext context)
     {
         var secret = Encoding.UTF8.GetBytes(context.ClientSecret ?? string.Empty);
 
         if (!string.Equals(context.ClientId, AuthorizationServerConfig.ClientId, StringComparison.Ordinal) ||
-            !CryptographicOperations.FixedTimeEquals(secret, ExpectedSecret))
+            !CryptographicOperations.FixedTimeEquals(secret, _expectedSecret))
         {
             context.Reject(Errors.InvalidClient, "The client credentials are invalid.");
         }
