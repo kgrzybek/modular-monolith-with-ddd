@@ -1,7 +1,8 @@
 name: mymeetings
 
 # Local development only. Override the demo SA password with MSSQL_SA_PASSWORD, and the demo API secrets with
-# MYMEETINGS_CLIENT_SECRET and MYMEETINGS_TEXT_ENCRYPTION_KEY (environment or .env file).
+# MYMEETINGS_CLIENT_SECRET and MYMEETINGS_TEXT_ENCRYPTION_KEY, and the browser origin allowed by CORS (the FrontEnd
+# React application by default) with MYMEETINGS_CORS_ORIGIN (environment or .env file).
 x-connection-string: &connection-string "Server=mymeetingsdb,1433;Database=MyMeetings;User=sa;Password=${MSSQL_SA_PASSWORD:-Test@12345};Encrypt=False;"
 
 services:
@@ -56,6 +57,7 @@ services:
       Meetings_Identity__AllowInsecureHttp: "true"
       Meetings_Identity__ClientSecret: ${MYMEETINGS_CLIENT_SECRET:-secret}
       Meetings_Security__TextEncryptionKey: ${MYMEETINGS_TEXT_ENCRYPTION_KEY:-E546C8DF278CK5990069B522}
+      Meetings_Cors__AllowedOrigins__0: ${MYMEETINGS_CORS_ORIGIN:-http://localhost:3000}
     depends_on:
       migrator:
         condition: service_completed_successfully

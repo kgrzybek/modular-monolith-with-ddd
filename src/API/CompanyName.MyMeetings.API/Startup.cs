@@ -1,6 +1,7 @@
 ﻿using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using CompanyName.MyMeetings.API.Configuration.Authorization;
+using CompanyName.MyMeetings.API.Configuration.Cors;
 using CompanyName.MyMeetings.API.Configuration.ExecutionContext;
 using CompanyName.MyMeetings.API.Configuration.Extensions;
 using CompanyName.MyMeetings.API.Configuration.HealthChecks;
@@ -64,6 +65,12 @@ namespace CompanyName.MyMeetings.API
         {
             services.AddControllers();
 
+            var allowedOrigins = CorsConfiguration.GetAllowedOrigins(_configuration);
+            services.AddConfiguredCors(allowedOrigins);
+            _loggerForApi.Information(
+                "CORS allowed origins: {AllowedOrigins}",
+                allowedOrigins.Length == 0 ? "none (same origin only)" : string.Join(", ", allowedOrigins));
+
             services.AddSwaggerDocumentation();
 
             services.ConfigureIdentityService(_requireHttps, GetRequiredSetting(ClientSecretSetting));
@@ -97,8 +104,7 @@ namespace CompanyName.MyMeetings.API
         {
             var container = app.ApplicationServices.GetAutofacRoot();
 
-            app.UseCors(builder =>
-                builder.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+            app.UseCors();
 
             InitializeModules(container);
 

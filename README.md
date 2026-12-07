@@ -2166,7 +2166,9 @@ It will create following services: <br/>
 
 The demo SA password can be overridden with the `MSSQL_SA_PASSWORD` environment variable or a `.env` file next to `docker-compose.yml`. The same goes for the demo API secrets: `MYMEETINGS_CLIENT_SECRET` (default `secret`) and `MYMEETINGS_TEXT_ENCRYPTION_KEY`.
 
-Outside Development and the Docker Compose stack, the API needs `Identity:ClientSecret` and `Security:TextEncryptionKey` from user-secrets (`dotnet user-secrets set "Identity:ClientSecret" <value>` in the API project) or from the environment variables `Meetings_Identity__ClientSecret` and `Meetings_Security__TextEncryptionKey`. Startup fails with a message naming the missing setting. The database is not persisted: `docker compose down` removes it. Run [SeedDatabase.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/SeedDatabase.sql) against it to create test users.
+Outside Development and the Docker Compose stack, the API needs `Identity:ClientSecret` and `Security:TextEncryptionKey` from user-secrets (`dotnet user-secrets set "Identity:ClientSecret" <value>` in the API project) or from the environment variables `Meetings_Identity__ClientSecret` and `Meetings_Security__TextEncryptionKey`. Startup fails with a message naming the missing setting.
+
+Browsers may call the API only from the origins in `Cors:AllowedOrigins`. Development and the Docker Compose stack allow the [FrontEnd React application](https://github.com/kgrzybek/modular-monolith-with-ddd-fe-react) at `http://localhost:3000`; with Docker Compose, set `MYMEETINGS_CORS_ORIGIN` to allow another origin. Any other environment allows no cross-origin requests until it configures origins, for example `Meetings_Cors__AllowedOrigins__0=https://app.example.com`. The database is not persisted: `docker compose down` removes it. Run [SeedDatabase.sql](src/Database/CompanyName.MyMeetings.Database/Scripts/SeedDatabase.sql) against it to create test users.
 
 ### Run Integration Tests in Docker
 
