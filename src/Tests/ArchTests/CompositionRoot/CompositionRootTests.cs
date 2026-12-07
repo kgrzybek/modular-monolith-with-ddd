@@ -84,10 +84,13 @@ namespace CompanyName.MyMeetings.ArchTests.CompositionRoot
                 var chain = GetDecoratorChain(scope.Resolve(commandHandlerService));
                 var chainDescription = string.Join(" -> ", chain);
 
-                // MediatR resolves IRequestHandler<TCommand>; every command must be logged, validated and committed.
-                if (!chain.Any(x => x.StartsWith("LoggingCommandHandler", StringComparison.Ordinal)) ||
-                    !chain.Any(x => x.StartsWith("ValidationCommandHandler", StringComparison.Ordinal)) ||
-                    !chain.Any(x => x.StartsWith("UnitOfWorkCommandHandler", StringComparison.Ordinal)))
+                // MediatR resolves IRequestHandler<TCommand>; every command must be logged, then validated,
+                // then run in a unit of work, in exactly this order and once each.
+                string[] expectedDecorators = ["LoggingCommandHandler", "ValidationCommandHandler", "UnitOfWorkCommandHandler"];
+                var isExpectedChain = chain.Count == expectedDecorators.Length + 1 &&
+                    expectedDecorators.Select((prefix, i) => chain[i].StartsWith(prefix, StringComparison.Ordinal)).All(x => x) &&
+                    !chain[^1].Contains("Decorator", StringComparison.Ordinal);
+                if (!isExpectedChain)
                 {
                     failures.Add($"{commandHandlerService}: {chainDescription}");
                 }

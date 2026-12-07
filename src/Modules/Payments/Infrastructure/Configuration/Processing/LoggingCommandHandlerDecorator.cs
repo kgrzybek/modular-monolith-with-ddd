@@ -1,6 +1,7 @@
 ﻿using CompanyName.MyMeetings.BuildingBlocks.Application;
 using CompanyName.MyMeetings.Modules.Payments.Application.Configuration.Commands;
 using CompanyName.MyMeetings.Modules.Payments.Application.Contracts;
+using MediatR;
 using Serilog;
 using Serilog.Context;
 using Serilog.Core;
@@ -13,12 +14,12 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.P
     {
         private readonly ILogger _logger;
         private readonly IExecutionContextAccessor _executionContextAccessor;
-        private readonly ICommandHandler<T> _decorated;
+        private readonly IRequestHandler<T> _decorated;
 
         public LoggingCommandHandlerDecorator(
             ILogger logger,
             IExecutionContextAccessor executionContextAccessor,
-            ICommandHandler<T> decorated)
+            IRequestHandler<T> decorated)
         {
             _logger = logger;
             _executionContextAccessor = executionContextAccessor;
