@@ -5,7 +5,7 @@ namespace CompanyName.MyMeetings.Modules.Administration.Infrastructure.Configura
     [DisallowConcurrentExecution]
     public class ProcessInboxJob : IJob
     {
-        public async Task Execute(IJobExecutionContext context)
+        public async ValueTask Execute(IJobExecutionContext context, CancellationToken cancellationToken)
         {
             await CommandsExecutor.Execute(new ProcessInboxCommand());
         }

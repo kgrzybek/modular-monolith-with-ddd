@@ -27,6 +27,28 @@ namespace CompanyName.MyMeetings.ArchTests.Quartz
             Assert.That(instanceNames, Is.All.Matches<KeyValuePair<string, string>>(x => x.Key == x.Value));
         }
 
+        [Test]
+        public void EachModule_SetsTheQuartzLogProvider_BeforeBuildingItsScheduler()
+        {
+            // Quartz 4 resolves its loggers when the scheduler is built; a provider set afterwards is never used,
+            // and job failures are then not logged at all.
+            var startups = Directory
+                .GetFiles(FindModulesDirectory(), "QuartzStartup.cs", SearchOption.AllDirectories)
+                .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+                .ToList();
+
+            Assert.That(startups, Has.Count.EqualTo(5));
+            Assert.That(
+                startups.Where(path =>
+                {
+                    var source = File.ReadAllText(path);
+                    var setProvider = source.IndexOf("LogProvider.SetLogProvider(", StringComparison.Ordinal);
+                    var build = source.IndexOf("QuartzSchedulerBuilder", StringComparison.Ordinal);
+                    return setProvider < 0 || build < 0 || setProvider > build;
+                }),
+                Is.Empty);
+        }
+
         private static string FindModulesDirectory()
         {
             for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); directory != null; directory = directory.Parent)

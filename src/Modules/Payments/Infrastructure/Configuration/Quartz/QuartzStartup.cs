@@ -4,9 +4,9 @@ using CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Proce
 using CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Processing.Outbox;
 using CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Quartz.Jobs;
 using Quartz;
-using Quartz.Impl;
-using Quartz.Logging;
+using Quartz.Diagnostics;
 using Serilog;
+using Serilog.Extensions.Logging;
 
 namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Quartz
 {
@@ -26,10 +26,16 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Q
             var schedulerConfiguration = new NameValueCollection();
             schedulerConfiguration.Add("quartz.scheduler.instanceName", "Payments");
 
-            ISchedulerFactory schedulerFactory = new StdSchedulerFactory(schedulerConfiguration);
-            _scheduler = schedulerFactory.GetScheduler().GetAwaiter().GetResult();
+            // Process-wide, and read when a scheduler is built, so it must be set before building one. Every module
+            // sets it, so Quartz's own log entries are tagged "Quartz", not with whichever module started last.
+            LogProvider.SetLogProvider(new SerilogLoggerFactory(logger.ForContext("Module", "Quartz")));
 
-            LogProvider.SetCurrentLogProvider(new SerilogLogProvider(logger));
+            _scheduler = QuartzSchedulerBuilder
+                .Create()
+                .UseProperties(schedulerConfiguration)
+                .BuildScheduler()
+                .GetAwaiter()
+                .GetResult();
 
             _scheduler.Start().GetAwaiter().GetResult();
 
