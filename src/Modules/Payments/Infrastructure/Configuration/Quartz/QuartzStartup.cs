@@ -24,7 +24,7 @@ namespace CompanyName.MyMeetings.Modules.Payments.Infrastructure.Configuration.Q
             logger.Information("Quartz starting...");
 
             var schedulerConfiguration = new NameValueCollection();
-            schedulerConfiguration.Add("quartz.scheduler.instanceName", "Meetings");
+            schedulerConfiguration.Add("quartz.scheduler.instanceName", "Payments");
 
             ISchedulerFactory schedulerFactory = new StdSchedulerFactory(schedulerConfiguration);
             _scheduler = schedulerFactory.GetScheduler().GetAwaiter().GetResult();
