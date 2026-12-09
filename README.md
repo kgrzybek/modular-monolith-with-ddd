@@ -507,7 +507,7 @@ The Domain Model, which is the central and most critical part in the system, sho
 
 4. **Low level of Primitive Obsession**
 
-    Primitive attributes of Entites grouped together using ValueObjects.
+    Primitive attributes of Entities grouped together using ValueObjects.
 
 5. **Business language**
 

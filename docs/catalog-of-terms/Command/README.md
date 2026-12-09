@@ -84,4 +84,4 @@ In the example above, we can distinguish between 2 types of Commands:
 - as an object in the application layer [Parameter Object Pattern](../Parameter-Object-Pattern/)
 - in the form of a method on the object (in DDD on the [Aggregate](../Aggregate-DDD/)
 
-The most important thing is that the Command can be rejected until the state changes. In both the `CommandHandler` (invalid MeetingId) and the `Cancel` method (business rule broken), an exception can be thrown and the Command is then rejected and all uncomitted changes are rolled back (state does not change). 
+The most important thing is that the Command can be rejected until the state changes. In both the `CommandHandler` (invalid MeetingId) and the `Cancel` method (business rule broken), an exception can be thrown and the Command is then rejected and all uncommitted changes are rolled back (state does not change). 
